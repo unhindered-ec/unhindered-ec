@@ -127,3 +127,14 @@ unhindered_accumulate::default_to! {
 ```
 
 ### Choosing good defaults
+
+When choosing a default accumulation strategy for a type, consider the following trade-offs:
+
+1. **Overflow vs. Saturation vs. Widening**
+   - **Saturating (`SaturatingSum`)**: Best for unsigned integer types (e.g., `u32` or `u64` representing the total error across a set of test cases). Wrapping around on overflow is incorrect, but a saturated maximum is a sensible ceiling for total error.
+   - **Widening (`Widen`)**: Best for signed integer types (e.g., `i8` or `i16` representing error deltas). Summing many small signed errors can easily overflow the type. Widening them (e.g., widening `i8` to `i32` before summing) prevents overflow and preserves small fitness differences.
+   - **Standard Sum (`Sum`)**: Best when overflow is mathematically impossible, or for floating-point types (`f32`, `f64`) where overflow yields infinity rather than causing panics or silent wrapping.
+
+2. **Memory vs. Performance (`KeepResults` vs. Base Accumulators)**
+   - **`KeepResults<Strategy>`**: Stores every individual result in addition to computing the aggregate total. Use this if your selection method requires individual test results (e.g., Lexicase selection).
+   - **Base Strategy (e.g., `SaturatingSum` / `Sum`)**: Does not store individual results and accumulates in $O(1)$ space. Use this when memory footprint is critical and only the aggregate total is needed.
