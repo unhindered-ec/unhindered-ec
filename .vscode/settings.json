@@ -58,5 +58,6 @@
         "--all-targets",
         "--workspace",
         "--message-format=json-diagnostic-rendered-ansi"
-    ]
+    ],
+    "better-todo-tree.tree.showCountsInTree": true
 }
