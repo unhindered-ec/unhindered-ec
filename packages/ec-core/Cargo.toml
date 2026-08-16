@@ -44,7 +44,7 @@ criterion = { workspace = true }
 ec-linear = { path = "../ec-linear" }
 miette = { workspace = true, features = ["fancy"] }
 proptest = { workspace = true }
-rand = { workspace = true, features = ["alloc", "small_rng"] }
+rand = { workspace = true, features = ["alloc"] }
 test-strategy = { workspace = true }
 
 [features]
