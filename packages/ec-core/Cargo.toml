@@ -26,7 +26,6 @@ name = "test_results"
 
 [dependencies]
 ec_macros = { workspace = true }
-itertools = { workspace = true }
 macro_railroad_annotation = { workspace = true }
 miette = { workspace = true }
 num-traits = { workspace = true }
@@ -42,6 +41,7 @@ unhindered-accumulate = { workspace = true, default-features = false }
 [dev-dependencies]
 criterion = { workspace = true }
 ec-linear = { path = "../ec-linear" }
+itertools = { workspace = true }
 miette = { workspace = true, features = ["fancy"] }
 proptest = { workspace = true }
 rand = { workspace = true, features = ["alloc"] }
