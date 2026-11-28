@@ -200,7 +200,7 @@ where
 /// can create an initial [`WeightedPair`].
 impl<T, W> WithWeightedItem for Weighted<T, W>
 where
-    W: CheckedAdd + Clone + AsPrimitive<f64> + Zero,
+    W: CheckedAdd + AsPrimitive<f64> + Zero,
 {
     type Output<Item> = WeightedPair<Self, Item, W>;
     type Weight = W;
@@ -220,7 +220,7 @@ where
 /// we can extend the chain.
 impl<A, B, W> WithWeightedItem for WeightedPair<A, B, W>
 where
-    W: CheckedAdd + Clone + AsPrimitive<f64> + Zero,
+    W: CheckedAdd + AsPrimitive<f64> + Zero,
 {
     type Output<Item> = WeightedPair<Self, Item, W>;
     type Weight = W;
