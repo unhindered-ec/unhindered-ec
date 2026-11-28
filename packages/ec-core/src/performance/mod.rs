@@ -16,8 +16,8 @@ pub mod test_results {
         accumulated::Accumulated, keep_results::KeepResults, sum::Sum, widen::Widen,
     };
 
-    // The goal is to ultimately remove the `TestResults` type entirely, but until
-    // then this type definitely explicitly indicates the desired use of
-    // `Accumulated`.
+    // The goal is to ultimately remove the `TestResults` type entirely, but
+    // until then this type definitely explicitly indicates the desired use
+    // of `Accumulated`.
     pub type TestResults<R> = Accumulated<R, Widen<R, KeepResults<Sum>>>;
 }

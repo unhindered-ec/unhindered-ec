@@ -25,7 +25,7 @@ itertools = "0.15.0"
 macro_railroad_annotation = "1.1.0"
 miette = "7.6.0"
 num-traits = "0.2.18"
-ordered-float = "5.1.0"
+ordered-float = "5.5.1"
 polonius-the-crab = "0.6.0"
 proptest = "1.11.0"
 # push = { path = "packages/push" }
@@ -36,11 +36,7 @@ static_assertions = "1.1.0"
 test-case = "3.3.1"
 test-strategy = "0.4.5"
 thiserror = "2.0.18"
-unhindered-accumulate = {
-  git = "https://github.com/unhindered-ec/accumulate.git",
-  rev = "5d702640293beef2362c25f136db70404839af95",
-  default-features = false
-}
+unhindered-accumulate = { git = "https://github.com/unhindered-ec/accumulate.git", rev = "5d702640293beef2362c25f136db70404839af95", default-features = false }
 
 [workspace.lints.clippy]
 allow_attributes = "deny"

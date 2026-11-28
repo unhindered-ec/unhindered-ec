@@ -2,19 +2,11 @@ use std::{cmp::Ordering, fmt::Display, iter::Sum, ops::AddAssign};
 
 #[cfg(feature = "ordered-float")]
 use ordered_float::OrderedFloat;
-use rayon::array::IntoIter;
 use ref_cast::RefCast;
-#[cfg(feature = "ordered-float")]
 use unhindered_accumulate::{
-    keep_results::KeepResults, saturating_sum::SaturatingSum, sum::Sum as SumStrategy, widen::Widen,
+    forward_wrapper_impl, keep_results::KeepResults, saturating_sum::SaturatingSum,
+    sum::Sum as SumStrategy, widen::Widen,
 };
-use unhindered_accumulate::{
-    results::{IndexResults, IndividualResults},
-    strategy::AccumulateStrategy,
-    total::TotalResult,
-};
-
-use crate::performance::{test_result::TestResult, test_results::TestResults};
 
 /// A result of a single test, bigger is better.
 ///
@@ -352,28 +344,4 @@ mod tests {
         // `StoreResults` ensures that we have the `.get()` method.
         assert_eq!(result.get(2), Some(&ScoreValue(9)));
     }
-}
-
-unhindered_accumulate::default_to! {
-    ScoreValue<u8> => KeepResults<SaturatingSum>,
-    ScoreValue<u16> => KeepResults<SaturatingSum>,
-    ScoreValue<u32> => KeepResults<SaturatingSum>,
-    ScoreValue<u64> => KeepResults<SaturatingSum>,
-    ScoreValue<u128> => KeepResults<SaturatingSum>,
-    ScoreValue<usize> => KeepResults<SaturatingSum>,
-
-    ScoreValue<i8> => KeepResults<Widen<ScoreValue<i16>, SumStrategy>>,
-    ScoreValue<i16> => KeepResults<Widen<ScoreValue<i32>, SumStrategy>>,
-    ScoreValue<i32> => KeepResults<Widen<ScoreValue<i64>, SumStrategy>>,
-    ScoreValue<i64> => KeepResults<Widen<ScoreValue<i128>, SumStrategy>>,
-    ScoreValue<isize> => KeepResults<SumStrategy>,
-
-    ScoreValue<f32> => KeepResults<SumStrategy>,
-    ScoreValue<f64> => KeepResults<SumStrategy>,
-}
-
-#[cfg(feature = "ordered-float")]
-unhindered_accumulate::default_to! {
-    ScoreValue<OrderedFloat<f32>> => KeepResults<SumStrategy>,
-    ScoreValue<OrderedFloat<f64>> => KeepResults<SumStrategy>,
 }
