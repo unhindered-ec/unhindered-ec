@@ -8,11 +8,46 @@ use miette::{Diagnostic, Severity};
 /// Error that occurs when creating a
 /// [`WeightedPair`](super::weighted_pair::WeightedPair) from
 /// weights whose sum overflows.
-#[derive(
-    Debug, thiserror::Error, Diagnostic, PartialEq, Eq, Clone, Copy, PartialOrd, Ord, Hash,
-)]
+#[derive(Debug, thiserror::Error, PartialEq, Eq, Clone, Copy, PartialOrd, Ord, Hash)]
 #[error("Overflow while trying to calculate the sum of the weights {0} and {1}.")]
-pub struct WeightSumOverflow(pub u32, pub u32);
+pub struct WeightSumOverflow<W = u32>(pub W, pub W);
+
+impl<W> Diagnostic for WeightSumOverflow<W>
+where
+    Self: Error,
+{
+    fn code<'a>(&'a self) -> Option<Box<dyn Display + 'a>> {
+        None
+    }
+
+    fn severity(&self) -> Option<Severity> {
+        None
+    }
+
+    fn help<'a>(&'a self) -> Option<Box<dyn Display + 'a>> {
+        None
+    }
+
+    fn url<'a>(&'a self) -> Option<Box<dyn Display + 'a>> {
+        None
+    }
+
+    fn source_code(&self) -> Option<&dyn miette::SourceCode> {
+        None
+    }
+
+    fn labels(&self) -> Option<Box<dyn Iterator<Item = miette::LabeledSpan> + '_>> {
+        None
+    }
+
+    fn related<'a>(&'a self) -> Option<Box<dyn Iterator<Item = &'a dyn Diagnostic> + 'a>> {
+        None
+    }
+
+    fn diagnostic_source(&self) -> Option<&dyn Diagnostic> {
+        None
+    }
+}
 
 /// Error that occurs when for example trying to select from a
 /// [`Weighted`](super::Weighted) which has a total weight of 0.

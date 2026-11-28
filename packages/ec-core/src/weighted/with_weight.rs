@@ -15,13 +15,14 @@
 /// #
 /// let selector = Weighted::new(Best, 10);
 ///
-/// assert_eq!(selector.weight(), 10);
+/// assert_eq!(*selector.weight(), 10);
 /// #
 /// # let selected = selector.select(&[25, 2, 1, 8, 0], &mut rng())?;
 /// # assert_eq!(selected, &25);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub trait WithWeight {
+    type Weight;
     /// Get the weight of this item
     ///
     /// # Example
@@ -34,13 +35,13 @@ pub trait WithWeight {
     /// #
     /// let selector = Weighted::new(Best, 10);
     ///
-    /// assert_eq!(selector.weight(), 10);
+    /// assert_eq!(*selector.weight(), 10);
     /// #
     /// # let selected = selector.select(&[25, 2, 1, 8, 0], &mut rng())?;
     /// # assert_eq!(selected, &25);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    fn weight(&self) -> u32;
+    fn weight(&self) -> &Self::Weight;
 }
 
-static_assertions::assert_obj_safe!(WithWeight);
+static_assertions::assert_obj_safe!(WithWeight<Weight = u32>);

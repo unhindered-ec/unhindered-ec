@@ -16,13 +16,11 @@ use ec_core::{
         genome_extractor::GenomeExtractor,
         genome_scorer::GenomeScorer,
         mutator::Mutate,
-        selector::{
-            Select, Selector, best::Best, dyn_weighted::DynWeighted, lexicase::Lexicase,
-            tournament::Tournament,
-        },
+        selector::{Select, Selector, best::Best, lexicase::Lexicase, tournament::Tournament},
     },
     performance::{error_value::ErrorValue, test_results::TestResults},
     uniform_distribution_of,
+    weighted::{Weighted, with_weighted_item::WithWeightedItem},
 };
 use ec_linear::mutator::umad::Umad;
 use miette::ensure;
@@ -143,9 +141,9 @@ fn main() -> miette::Result<()> {
 
     let num_test_cases = 10;
 
-    let selector = DynWeighted::new(Best, 1)
-        .with_selector(Lexicase::new(num_test_cases), 5)
-        .with_selector(Tournament::binary(), population_size - 1);
+    let selector = Weighted::new(Best, 1)
+        .with_item_and_weight(Lexicase::new(num_test_cases), 5)
+        .with_item_and_weight(Tournament::binary(), population_size - 1)?;
 
     let gene_generator = uniform_distribution_of![<PushInstruction>
         FloatInstruction::Add,

@@ -1,3 +1,5 @@
+use num_traits::{AsPrimitive, CheckedAdd, Zero};
+
 use super::{
     Weighted, error::WeightSumOverflow, weighted_pair::WeightedPair, with_weight::WithWeight,
 };
@@ -51,6 +53,7 @@ where
     Self: Sized,
 {
     type Output<Item>;
+    type Weight;
 
     /// Add a new item with the given weight to this weighted chain.
     ///
@@ -93,11 +96,16 @@ where
     /// - [`WeightSumOverflow`] if trying to add this new item with the given
     ///   weight to the existing chain would overflow the total weight (i.e.
     ///   weight sum `> u32::MAX`)
+    #[expect(
+        clippy::type_complexity,
+        reason = "Hard to refactor into type statements since it only brings together parts of \
+                  different traits"
+    )]
     fn with_item_and_weight<S>(
         self,
         item: S,
-        weight: u32,
-    ) -> Result<Self::Output<Weighted<S>>, WeightSumOverflow> {
+        weight: Self::Weight,
+    ) -> Result<Self::Output<Weighted<S, Self::Weight>>, WeightSumOverflow<Self::Weight>> {
         self.with_weighted_item(Weighted::new(item, weight))
     }
 
@@ -183,22 +191,26 @@ where
     fn with_weighted_item<Item>(
         self,
         weighted_item: Item,
-    ) -> Result<Self::Output<Item>, WeightSumOverflow>
+    ) -> Result<Self::Output<Item>, WeightSumOverflow<Self::Weight>>
     where
-        Item: WithWeight;
+        Item: WithWeight<Weight = Self::Weight>;
 }
 
 /// Implement [`WithWeightedItem`] for [`Weighted<T>`](Weighted) such that we
 /// can create an initial [`WeightedPair`].
-impl<T> WithWeightedItem for Weighted<T> {
-    type Output<Item> = WeightedPair<Self, Item>;
+impl<T, W> WithWeightedItem for Weighted<T, W>
+where
+    W: CheckedAdd + Clone + AsPrimitive<f64> + Zero,
+{
+    type Output<Item> = WeightedPair<Self, Item, W>;
+    type Weight = W;
 
     fn with_weighted_item<Item>(
         self,
         weighted_item: Item,
-    ) -> Result<Self::Output<Item>, WeightSumOverflow>
+    ) -> Result<Self::Output<Item>, WeightSumOverflow<W>>
     where
-        Item: WithWeight,
+        Item: WithWeight<Weight = W>,
     {
         WeightedPair::new(self, weighted_item)
     }
@@ -206,15 +218,19 @@ impl<T> WithWeightedItem for Weighted<T> {
 
 /// Implement [`WithWeightedItem`] for [`WeightedPair<T>`](Weighted) such that
 /// we can extend the chain.
-impl<A, B> WithWeightedItem for WeightedPair<A, B> {
-    type Output<Item> = WeightedPair<Self, Item>;
+impl<A, B, W> WithWeightedItem for WeightedPair<A, B, W>
+where
+    W: CheckedAdd + Clone + AsPrimitive<f64> + Zero,
+{
+    type Output<Item> = WeightedPair<Self, Item, W>;
+    type Weight = W;
 
     fn with_weighted_item<Item>(
         self,
         weighted_item: Item,
-    ) -> Result<Self::Output<Item>, WeightSumOverflow>
+    ) -> Result<Self::Output<Item>, WeightSumOverflow<W>>
     where
-        Item: WithWeight,
+        Item: WithWeight<Weight = W>,
     {
         WeightedPair::new(self, weighted_item)
     }
@@ -224,18 +240,19 @@ impl<A, B> WithWeightedItem for WeightedPair<A, B> {
 /// when chaining [`WithWeightedItem::with_weighted_item`] or
 /// [`WithWeightedItem::with_item_and_weight`] one only needs to handle a
 /// possible weight overflow error at the end instead of in between each step.
-impl<T> WithWeightedItem for Result<T, WeightSumOverflow>
+impl<T, W> WithWeightedItem for Result<T, WeightSumOverflow<W>>
 where
-    T: WithWeightedItem,
+    T: WithWeightedItem<Weight = W>,
 {
     type Output<Item> = T::Output<Item>;
+    type Weight = W;
 
     fn with_weighted_item<Item>(
         self,
         weighted_item: Item,
-    ) -> Result<Self::Output<Item>, WeightSumOverflow>
+    ) -> Result<Self::Output<Item>, WeightSumOverflow<W>>
     where
-        Item: WithWeight,
+        Item: WithWeight<Weight = W>,
     {
         self?.with_weighted_item(weighted_item)
     }

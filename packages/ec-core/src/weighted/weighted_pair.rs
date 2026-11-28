@@ -4,6 +4,7 @@ use std::{
     option::Option,
 };
 
+use num_traits::{AsPrimitive, CheckedAdd, Zero};
 use rand::{
     Rng,
     distr::{Bernoulli, Distribution},
@@ -36,17 +37,17 @@ use crate::{operator::selector::Selector, population::Population};
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug, Copy, Clone)]
-pub struct WeightedPair<A, B> {
+pub struct WeightedPair<A, B, W = u32> {
     a: A,
     b: B,
     distr: Option<Bernoulli>,
-    weight_sum: u32,
+    weight_sum: W,
 }
 
 // Equality only needs to consider the equality of a and b since the other
 // properties are derived from them. We explicitly implement the traits here to
 // avoid involving the derived properties.
-impl<A, B> PartialEq for WeightedPair<A, B>
+impl<A, B, W> PartialEq for WeightedPair<A, B, W>
 where
     A: PartialEq,
     B: PartialEq,
@@ -55,14 +56,14 @@ where
         self.a == other.a && self.b == other.b
     }
 }
-impl<A, B> Eq for WeightedPair<A, B>
+impl<A, B, W> Eq for WeightedPair<A, B, W>
 where
     A: Eq,
     B: Eq,
 {
 }
 
-impl<A, B> PartialOrd for WeightedPair<A, B>
+impl<A, B, W> PartialOrd for WeightedPair<A, B, W>
 where
     A: PartialOrd,
     B: PartialOrd,
@@ -82,7 +83,7 @@ where
     }
 }
 
-impl<A, B> Ord for WeightedPair<A, B>
+impl<A, B, W> Ord for WeightedPair<A, B, W>
 where
     A: Ord,
     B: Ord,
@@ -92,14 +93,14 @@ where
     }
 }
 
-impl<A: Hash, B: Hash> Hash for WeightedPair<A, B> {
+impl<A: Hash, B: Hash, W> Hash for WeightedPair<A, B, W> {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.a.hash(state);
         self.b.hash(state);
     }
 }
 
-impl<A, B> WeightedPair<A, B> {
+impl<A, B, W> WeightedPair<A, B, W> {
     /// Creates a new [`WeightedPair`] from two types (`A` and `B`) implementing
     /// [`WithWeight`]
     ///
@@ -128,19 +129,24 @@ impl<A, B> WeightedPair<A, B> {
     /// # Errors
     /// - [`WeightSumOverflow`] if the total sum of the weights of a and b would
     ///   overflow `u32::MAX`
-    pub fn new(a: A, b: B) -> Result<Self, WeightSumOverflow>
+    pub fn new(a: A, b: B) -> Result<Self, WeightSumOverflow<W>>
     where
-        A: WithWeight,
-        B: WithWeight,
+        A: WithWeight<Weight = W>,
+        B: WithWeight<Weight = W>,
+        W: CheckedAdd + AsPrimitive<f64> + Zero,
     {
         let a_weight = a.weight();
         let b_weight = b.weight();
 
         let weight_sum = a_weight
             .checked_add(b_weight)
-            .ok_or(WeightSumOverflow(a_weight, b_weight))?;
+            .ok_or(WeightSumOverflow(*a_weight, *b_weight))?;
 
-        let distr = Bernoulli::from_ratio(a_weight, weight_sum).ok();
+        let distr = if weight_sum.is_zero() {
+            None
+        } else {
+            Bernoulli::new(a_weight.as_() / weight_sum.as_()).ok()
+        };
 
         Ok(Self {
             a,
@@ -174,10 +180,11 @@ impl<A, B> WeightedPair<A, B> {
     /// # Errors
     /// - [`WeightSumOverflow`] if the total sum of the weights of a and b would
     ///   overflow `u32::MAX`
-    pub fn new_default() -> Result<Self, WeightSumOverflow>
+    pub fn new_default() -> Result<Self, WeightSumOverflow<W>>
     where
-        A: WithWeight + Default,
-        B: WithWeight + Default,
+        A: WithWeight<Weight = W> + Default,
+        B: WithWeight<Weight = W> + Default,
+        W: CheckedAdd + AsPrimitive<f64> + Zero,
     {
         Self::new(Default::default(), Default::default())
     }
@@ -185,7 +192,8 @@ impl<A, B> WeightedPair<A, B> {
 
 // Note: This implementation is important since it allows recursive chaining of
 // this type
-impl<A, B> WithWeight for WeightedPair<A, B> {
+impl<A, B, W> WithWeight for WeightedPair<A, B, W> {
+    type Weight = W;
     /// Returns the total weight of both elements of the pair
     ///
     /// # Example
@@ -198,18 +206,18 @@ impl<A, B> WithWeight for WeightedPair<A, B> {
     /// #
     /// let selector = WeightedPair::new(Weighted::new(Best, 10), Weighted::new(Worst, 10))?;
     ///
-    /// assert_eq!(selector.weight(), 20);
+    /// assert_eq!(*selector.weight(), 20);
     /// #
     /// # let selected = selector.select(&[25, 2, 1, 8, 0], &mut rng())?;
     /// # assert!(*selected == 0 || *selected == 25);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    fn weight(&self) -> u32 {
-        self.weight_sum
+    fn weight(&self) -> &W {
+        &self.weight_sum
     }
 }
 
-impl<P, A, B> Selector<P> for WeightedPair<A, B>
+impl<P, A, B, W> Selector<P> for WeightedPair<A, B, W>
 where
     P: Population,
     A: WithWeight + Selector<P>,
@@ -291,7 +299,7 @@ mod tests {
                 weight_sum: 13,
             })
         ));
-        assert_eq!(13, weighted.unwrap().weight());
+        assert_eq!(13, *weighted.unwrap().weight());
     }
 
     #[proptest]

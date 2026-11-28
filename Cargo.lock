@@ -447,6 +447,7 @@ dependencies = [
  "itertools 0.15.0",
  "macro_railroad_annotation",
  "miette",
+ "num-traits",
  "polonius-the-crab",
  "proptest",
  "rand 0.10.4",
