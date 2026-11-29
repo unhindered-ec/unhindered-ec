@@ -4,6 +4,7 @@ use printing::{PrintNewline, PrintPeriod, PrintSpace, PrintString};
 use self::instruction_error::PushInstructionError;
 pub use self::{
     bool::BoolInstruction,
+    char::CharInstruction,
     exec::ExecInstruction,
     float::FloatInstruction,
     int::{IntInstruction, IntInstructionError},
@@ -20,6 +21,7 @@ pub mod printing;
 pub mod with_input;
 
 mod bool;
+mod char;
 mod exec;
 mod float;
 mod int;
@@ -75,6 +77,7 @@ pub enum PushInstruction {
     WithInput(WithInputInstruction),
     Exec(ExecInstruction<Self>),
     BoolInstruction(BoolInstruction),
+    CharInstruction(CharInstruction),
     IntInstruction(IntInstruction),
     FloatInstruction(FloatInstruction),
     PrintSpace(PrintSpace),
@@ -84,24 +87,40 @@ pub enum PushInstruction {
 }
 
 impl PushInstruction {
+    /// Push a boolean value onto the bool stack
+    ///
+    /// This is typically used to push constant values
+    /// or argument values onto this stack.
     #[must_use]
     pub fn push_bool(b: bool) -> Self {
         BoolInstruction::push(b).into()
     }
 
+    /// Push an `i64` value onto the int stack
+    ///
+    /// This is typically used to push constant values
+    /// or argument values onto this stack.
     #[must_use]
     pub fn push_int(i: i64) -> Self {
         IntInstruction::push(i).into()
     }
 
-    // #[must_use]
-    // pub fn push_float(f: f64) -> Self {
-    //     FloatInstruction::push(f).into()
-    // }
-
+    /// Push an `OrderedFloat<f64>` value onto the float stack
+    ///
+    /// This is typically used to push constant values
+    /// or argument values onto this stack.
     #[must_use]
     pub fn push_float(f: OrderedFloat<f64>) -> Self {
         FloatInstruction::push_ordered_float(f).into()
+    }
+
+    /// Push a character onto the character stack
+    ///
+    /// This is typically used to push constant values
+    /// or argument values onto this stack.
+    #[must_use]
+    pub fn push_char(c: char) -> Self {
+        CharInstruction::Push(c).into()
     }
 }
 
@@ -113,6 +132,7 @@ where
     WithInputInstruction: Perform<S, Error: Into<PushInstructionError>>,
     ExecInstruction<Self>: Perform<S, Error: Into<PushInstructionError>>,
     BoolInstruction: Perform<S, Error: Into<PushInstructionError>>,
+    CharInstruction: Perform<S, Error: Into<PushInstructionError>>,
     IntInstruction: Perform<S, Error: Into<PushInstructionError>>,
     FloatInstruction: Perform<S, Error: Into<PushInstructionError>>,
     PrintString: Perform<S, Error: Into<PushInstructionError>>,
@@ -127,6 +147,7 @@ where
             Self::WithInput(i) => i.perform(state).map_err_into(),
             Self::Exec(i) => i.perform(state).map_err_into(),
             Self::BoolInstruction(i) => i.perform(state).map_err_into(),
+            Self::CharInstruction(i) => i.perform(state).map_err_into(),
             Self::IntInstruction(i) => i.perform(state).map_err_into(),
             Self::FloatInstruction(i) => i.perform(state).map_err_into(),
             Self::PrintString(i) => i.perform(state).map_err_into(),
@@ -160,6 +181,7 @@ impl std::fmt::Display for PushInstruction {
             Self::WithInput(instruction) => instruction.fmt(f),
             Self::Exec(instruction) => write!(f, "Exec-{instruction}"),
             Self::BoolInstruction(instruction) => write!(f, "Bool-{instruction}"),
+            Self::CharInstruction(instruction) => write!(f, "Char-{instruction}"),
             Self::IntInstruction(instruction) => write!(f, "Int-{instruction}"),
             Self::FloatInstruction(instruction) => write!(f, "Float-{instruction}"),
             Self::PrintString(instruction) => write!(f, "PrintString({})", instruction.0),
