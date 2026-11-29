@@ -5,11 +5,14 @@ use crate::performance::{error_value::ErrorValue, score_value::ScoreValue};
 /// A test result for a single test. Can be either a [`ScoreValue`] or
 /// [`ErrorValue`].
 ///
-/// This type doesn't implement [`Ord`], since the [`TestResult::Score`] and
-/// [`TestResult::Error`] variants are not comparable.
-///
 /// If comparing two [`TestResult::Score`] variants, bigger is better,
 /// if comparing two [`TestResult::Error`] variants, smaller is better.
+/// If comparing [`TestResult::Score`] with [`TestResult::Error`], a score is
+/// always considered better than any error.
+///
+/// The third case especially is useful for problems like Knapsack, where errors
+/// represent overfull knapsacks and scores represent the score of individual
+/// valid knapsacks.
 ///
 /// If you don't need the ability to have both bigger-is-better and
 /// smaller-is-better semantics, take a look at using
@@ -30,7 +33,7 @@ use crate::performance::{error_value::ErrorValue, score_value::ScoreValue};
 ///
 /// assert_eq!(score(5).partial_cmp(&score(10)), Some(Ordering::Less));
 /// assert_eq!(error(5).partial_cmp(&error(10)), Some(Ordering::Greater));
-/// assert_eq!(score(5).partial_cmp(&error(10)), None);
+/// assert_eq!(score(5).partial_cmp(&error(10)), Some(Ordering::Greater));
 /// ```
 #[derive(Debug, Eq, PartialEq, Clone, Copy, Hash)]
 pub enum TestResult<S, E> {
@@ -126,10 +129,10 @@ impl<S: Default, E> Default for TestResult<S, E> {
 }
 
 impl<S: PartialOrd, E: PartialOrd> PartialOrd for TestResult<S, E> {
-    /// Compare two [`TestResult`]s.
+    /// Compare two [`TestResult`]s, using partial orderings.
     ///
-    /// - [`TestResult::Score`] and [`TestResult::Error`] are not comparable and
-    ///   will always return [`None`].
+    /// - [`TestResult::Score`] is always considered greater than any
+    ///   [`TestResult::Error`].
     /// - Two [`TestResult::Score`]'s will be compared by comparing the inner
     ///   [`ScoreValue<S>`](ScoreValue) values.
     /// - Two [`TestResult::Error`]'s will be compared by comparing the inner
@@ -145,7 +148,7 @@ impl<S: PartialOrd, E: PartialOrd> PartialOrd for TestResult<S, E> {
     ///
     /// assert_eq!(score(5).partial_cmp(&score(10)), Some(Ordering::Less));
     /// assert_eq!(error(5).partial_cmp(&error(10)), Some(Ordering::Greater));
-    /// assert_eq!(score(5).partial_cmp(&error(10)), None);
+    /// assert_eq!(score(5).partial_cmp(&error(10)), Some(Ordering::Greater));
     /// ```
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         match (self, other) {
@@ -155,7 +158,39 @@ impl<S: PartialOrd, E: PartialOrd> PartialOrd for TestResult<S, E> {
             (Self::Error(self_error), Self::Error(other_error)) => {
                 self_error.partial_cmp(other_error)
             }
-            _ => None,
+            (Self::Score(_), Self::Error(_)) => Some(Ordering::Greater),
+            (Self::Error(_), Self::Score(_)) => Some(Ordering::Less),
+        }
+    }
+}
+impl<S: Ord, E: Ord> Ord for TestResult<S, E> {
+    /// Compare two [`TestResult`]s, using total orderings.
+    ///
+    /// - [`TestResult::Score`] is always considered greater than any
+    ///   [`TestResult::Error`].
+    /// - Two [`TestResult::Score`]'s will be compared by comparing the inner
+    ///   [`ScoreValue<S>`](ScoreValue) values.
+    /// - Two [`TestResult::Error`]'s will be compared by comparing the inner
+    ///   [`ErrorValue<E>`](ErrorValue) values.
+    ///
+    /// # Example
+    /// ```
+    /// # use ec_core::performance::test_result::TestResult;
+    /// # use std::cmp::Ordering;
+    /// #
+    /// let score = |x| TestResult::<i32, i32>::score(x);
+    /// let error = |x| TestResult::<i32, i32>::error(x);
+    ///
+    /// assert_eq!(score(5).cmp(&score(10)), Ordering::Less);
+    /// assert_eq!(error(5).cmp(&error(10)), Ordering::Greater);
+    /// assert_eq!(score(5).cmp(&error(10)), Ordering::Greater);
+    /// ```
+    fn cmp(&self, other: &Self) -> Ordering {
+        match (self, other) {
+            (Self::Score(self_score), Self::Score(other_score)) => self_score.cmp(other_score),
+            (Self::Error(self_error), Self::Error(other_error)) => self_error.cmp(other_error),
+            (Self::Score(_), Self::Error(_)) => Ordering::Greater,
+            (Self::Error(_), Self::Score(_)) => Ordering::Less,
         }
     }
 }
@@ -185,13 +220,11 @@ pub(crate) mod test_result_tests {
     }
 
     #[test]
-    fn error_and_score_incomparable() {
+    fn error_and_score_compare() {
         let first = TestResult::Score(ScoreValue(32));
         let second = TestResult::Error(ErrorValue(87));
-        assert!((first > second).not());
         assert_ne!(first, second);
-        assert!((first < second).not());
-        assert!(first.partial_cmp(&second).is_none());
-        assert!(second.partial_cmp(&first).is_none());
+        assert!(first > second);
+        assert!(second < first);
     }
 }
