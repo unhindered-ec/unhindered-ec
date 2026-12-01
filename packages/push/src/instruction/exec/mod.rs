@@ -20,8 +20,14 @@ use crate::{
 // TODO: This (and things like `IfElse`) are dependent on `PushInstruction`.
 // They should be made generic over the instruction type.
 // `IntoEnumIterator` is written by hand, because the `EnumIter` derive gives
-// only one instruction for the `Stack` variant.
-#[derive(Debug, strum_macros::Display, Clone, Eq, PartialEq)]
+// only one instruction for the `Stack` variant. It iterates over the
+// discriminants, so the compiler finds a variant that `iter()` leaves out.
+#[derive(Debug, strum_macros::Display, Clone, Eq, PartialEq, strum_macros::EnumDiscriminants)]
+#[strum_discriminants(
+    name(ExecInstructionKind),
+    vis(pub(crate)),
+    derive(strum_macros::EnumIter)
+)]
 #[must_use]
 #[non_exhaustive]
 pub enum ExecInstruction<I> {
@@ -76,7 +82,6 @@ impl<I> ExecInstruction<I> {
     }
 }
 
-// Keep this list in step with the `ExecInstruction` variants.
 impl<I> IntoEnumIterator for ExecInstruction<I>
 where
     I: Clone,
@@ -84,15 +89,15 @@ where
     type Iterator = std::vec::IntoIter<Self>;
 
     fn iter() -> Self::Iterator {
-        StackInstruction::iter()
-            .map(Self::Stack)
-            .chain([
-                Self::noop(),
-                Self::dup_block(),
-                Self::when(),
-                Self::unless(),
-                Self::if_else(),
-            ])
+        ExecInstructionKind::iter()
+            .flat_map(|kind| match kind {
+                ExecInstructionKind::Stack => StackInstruction::iter().map(Self::Stack).collect(),
+                ExecInstructionKind::Noop => vec![Self::noop()],
+                ExecInstructionKind::DupBlock => vec![Self::dup_block()],
+                ExecInstructionKind::When => vec![Self::when()],
+                ExecInstructionKind::Unless => vec![Self::unless()],
+                ExecInstructionKind::IfElse => vec![Self::if_else()],
+            })
             .collect::<Vec<_>>()
             .into_iter()
     }
