@@ -6,6 +6,13 @@ pub enum RunModel {
     Parallel,
 }
 
+impl RunModel {
+    #[must_use]
+    pub const fn is_parallel(self) -> bool {
+        matches!(self, Self::Parallel)
+    }
+}
+
 /// Simple genetic algorithm in Rust
 #[derive(Parser, Debug, Copy, Clone)]
 #[clap(author, version, about, long_about = None)]
