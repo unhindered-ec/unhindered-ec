@@ -1,7 +1,10 @@
 use std::marker::PhantomData;
 
-use super::Evolver;
-use crate::{operator::Operator, population::Population};
+use super::{Evolver, Parallel};
+use crate::{
+    operator::{Either, Operator},
+    population::Population,
+};
 
 /// A serial evolver that uses a selector to build the next generation of
 /// individuals.
@@ -17,6 +20,18 @@ impl<S, P> Serial<S, P> {
         Self {
             selector,
             population: PhantomData,
+        }
+    }
+}
+
+impl<S, P> Serial<S, P> {
+    /// Convert this serial evolver into a parallel evolver if `parallel` is
+    /// `true`.
+    pub fn or_parallel_if(self, parallel: bool) -> Either<Self, Parallel<S, P>> {
+        if parallel {
+            Either::right(Parallel::new(self.selector))
+        } else {
+            Either::left(self)
         }
     }
 }
