@@ -3,10 +3,10 @@ pub mod args;
 use clap::Parser;
 use ec_core::{
     distributions::{collection::ConvertToCollectionDistribution, conversion::IntoDistribution},
-    generation::Generation,
     individual::{ec::WithScorer, scorer::FnScorer},
     operator::{
-        Composable,
+        Composable, Either,
+        evolver::{Evolver, Parallel, Serial},
         genome_extractor::GenomeExtractor,
         genome_scorer::GenomeScorer,
         mutator::Mutate,
@@ -106,7 +106,7 @@ fn main() -> miette::Result<()> {
         instruction_set.into_distribution().into_diagnostic()?,
     );
 
-    let population: Vec<_> = gene_generator
+    let mut population: Vec<_> = gene_generator
         .to_collection(max_initial_instructions)
         .with_scorer(scorer)
         .into_collection(population_size)
@@ -127,15 +127,15 @@ fn main() -> miette::Result<()> {
         .then(Mutate::new(umad))
         .wrap::<GenomeScorer<_, _>>(scorer);
 
-    let mut generation = Generation::new(make_new_individual, population);
+    let evolver = match run_model {
+        RunModel::Serial => Either::left(Serial::new(make_new_individual)),
+        RunModel::Parallel => Either::right(Parallel::new(make_new_individual)),
+    };
 
     for generation_number in 0..max_generations {
-        match run_model {
-            RunModel::Serial => generation.serial_next()?,
-            RunModel::Parallel => generation.par_next()?,
-        }
+        population = evolver.evolve(population, &mut rng)?;
 
-        let best = Best.select(generation.population(), &mut rng)?;
+        let best = Best.select(&population, &mut rng)?;
         println!("Generation {generation_number:4} best is {best}");
 
         if best.test_results.total().is_some_and(|error| error == &0) {

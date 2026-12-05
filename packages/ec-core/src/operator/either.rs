@@ -1,6 +1,6 @@
 use miette::Diagnostic;
 
-use super::{mutator::Mutator, recombinator::Recombinator, selector::Selector};
+use super::{evolver::Evolver, mutator::Mutator, recombinator::Recombinator, selector::Selector};
 use crate::population::Population;
 
 /// A choice between two operators selected at runtime.
@@ -163,6 +163,25 @@ where
     }
 }
 
+impl<P, L, R> Evolver<P> for Either<L, R>
+where
+    P: Population,
+    L: Evolver<P>,
+    R: Evolver<P>,
+{
+    type Error = Either<L::Error, R::Error>;
+
+    fn evolve<Rng>(&self, population: P, rng: &mut Rng) -> Result<P, Self::Error>
+    where
+        Rng: rand::Rng + ?Sized,
+    {
+        match self {
+            Self::Left(lhs) => lhs.evolve(population, rng).map_err(Either::Left),
+            Self::Right(rhs) => rhs.evolve(population, rng).map_err(Either::Right),
+        }
+    }
+}
+
 impl<L, R> Diagnostic for Either<L, R>
 where
     L: Diagnostic,
@@ -244,6 +263,34 @@ mod tests {
         }
     }
 
+    impl<P> Evolver<P> for Identity
+    where
+        P: Population,
+    {
+        type Error = Infallible;
+
+        fn evolve<Rng>(&self, population: P, _: &mut Rng) -> Result<P, Self::Error>
+        where
+            Rng: rand::Rng + ?Sized,
+        {
+            Ok(population)
+        }
+    }
+
+    impl<P> Evolver<P> for Reject
+    where
+        P: Population,
+    {
+        type Error = &'static str;
+
+        fn evolve<Rng>(&self, _: P, _: &mut Rng) -> Result<P, Self::Error>
+        where
+            Rng: rand::Rng + ?Sized,
+        {
+            Err("evolution rejected")
+        }
+    }
+
     #[test]
     fn preserves_distinct_selector_errors() {
         let population: [i32; 0] = [];
@@ -285,6 +332,20 @@ mod tests {
         assert_eq!(
             reject.recombine(parents, &mut rng),
             Err(Either::Left("recombination rejected"))
+        );
+    }
+
+    #[test]
+    fn forwards_evolution_and_preserves_its_error() {
+        let mut rng = rand::rng();
+        let identity = Either::<Reject, Identity>::right(Identity);
+        let reject = Either::<Reject, Identity>::left(Reject);
+        let population = ["first", "second"];
+
+        assert_eq!(identity.evolve(population, &mut rng), Ok(population));
+        assert_eq!(
+            reject.evolve(population, &mut rng),
+            Err(Either::Left("evolution rejected"))
         );
     }
 }

@@ -1,9 +1,9 @@
 use ec_core::{
     distributions::collection::ConvertToCollectionDistribution,
-    generation::Generation,
     individual::{ec::WithScorer, scorer::FnScorer},
     operator::{
         Composable,
+        evolver::{Evolver, Parallel},
         genome_extractor::GenomeExtractor,
         genome_scorer::GenomeScorer,
         mutator::Mutate,
@@ -55,7 +55,7 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     //
     // Finally we sample a single initial population from that
     // distribution.
-    let initial_population: Vec<_> = StandardUniform // impl Distribution<bool>
+    let mut population: Vec<_> = StandardUniform // impl Distribution<bool>
         .to_collection(bit_length) // impl Distribution<Bitstring>
         .with_scorer(scorer) // impl Distribution<Individual>
         .into_collection(population_size) // impl Distribution<Population>
@@ -83,18 +83,16 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .then(Mutate::new(WithOneOverLength))
         .wrap::<GenomeScorer<_, _>>(scorer);
 
-    // Create the initial generation from the operator pipeline and the initial
-    // population
-    let mut generation = Generation::new(make_new_individual, initial_population);
+    // Use the operator pipeline to build each new generation in parallel.
+    let evolver = Parallel::new(make_new_individual);
 
     // Run evolution for `max_generations`.
     for generation_number in 0..max_generations {
-        // Update the `generation` in place, parallelized for each individual.
-        generation.par_next()?;
+        population = evolver.evolve(population, &mut rng)?;
 
         // Select a "best" individual, i.e., an individual with the highest
         // score.
-        let best = Best.select(generation.population(), &mut rng)?;
+        let best = Best.select(&population, &mut rng)?;
         // Print that best individual.
         println!("Generation {generation_number:3} best is {best}");
     }

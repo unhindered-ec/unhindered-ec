@@ -14,6 +14,7 @@ pub use erased::*;
 
 pub mod composable;
 pub mod constant;
+pub mod evolver;
 pub mod genome_extractor;
 pub mod genome_scorer;
 pub mod identity;

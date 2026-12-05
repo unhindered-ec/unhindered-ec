@@ -20,8 +20,8 @@ This project is split into several sub-packages:
 - [`ec-core`](packages/ec-core/README.md)
 
   Definitions for traits and structs for key concepts such as `Genome`, `Individual`,
-  `Population`, and `Generation`. It also defines the notion of an `Operator`, which
-  encapsulates logic transforming one type to another. This is used for things like selection
+  and `Population`. It also defines the notion of an `Operator`, which encapsulates
+  logic transforming one type to another. This is used for things like selection
   (which transforms a population into a selected individual), scoring (which transforms
   an individual into a score), and mutation and recombination operators (which transform
   one or more genomes into a new child genome).

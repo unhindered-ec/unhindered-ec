@@ -6,7 +6,6 @@
 extern crate self as ec_core;
 
 pub mod distributions;
-pub mod generation;
 pub mod genome;
 pub mod individual;
 pub mod operator;
