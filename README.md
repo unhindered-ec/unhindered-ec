@@ -175,6 +175,13 @@ dual licensed as above, without any additional terms or conditions.
                     <sub><b>GregoryPetterson</b></sub>
                 </a>
             </td>
+            <td align="center">
+                <a href="https://github.com/dbalcomb">
+                    <img src="https://avatars.githubusercontent.com/u/1087697?v=4" width="100;" alt="dbalcomb"/>
+                    <br />
+                    <sub><b>Daniel Balcomb</b></sub>
+                </a>
+            </td>
 		</tr>
 	<tbody>
 </table>
