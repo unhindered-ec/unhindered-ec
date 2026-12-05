@@ -59,15 +59,17 @@ pub trait Perform<S> {
 
 static_assertions::assert_obj_safe!(Perform<(), Error = ()>);
 
-impl Instruction for Box<dyn Instruction> {}
+impl<T, S> Perform<S> for Box<T>
+where
+    T: Perform<S> + ?Sized,
+{
+    type Error = T::Error;
 
-impl<S, E> Perform<S> for Box<dyn Perform<S, Error = E>> {
-    type Error = E;
-
-    fn perform(&self, state: S) -> InstructionResult<S, E> {
-        self.as_ref().perform(state)
+    fn perform(&self, state: S) -> InstructionResult<S, Self::Error> {
+        (**self).perform(state)
     }
 }
+impl<T> Instruction for Box<T> where T: Instruction + ?Sized {}
 
 #[derive(Clone, Eq, PartialEq, Debug)]
 #[non_exhaustive]
