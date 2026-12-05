@@ -95,6 +95,41 @@ impl<T: PartialOrd> PartialOrd<T> for ScoreValue<T> {
     }
 }
 
+impl<T> PartialOrd<super::error_value::ErrorValue<T>> for ScoreValue<T> {
+    /// Compares an error with a score.
+    ///
+    /// Any score is considered better than a error, so this always returns
+    /// [`Ordering::Greater`].
+    ///
+    /// # Example
+    /// ```
+    /// # use ec_core::performance::{score_value::ScoreValue, error_value::ErrorValue};
+    /// #
+    /// assert!(ScoreValue(100) > ErrorValue(10));
+    /// assert!(ScoreValue(10) > ErrorValue(100));
+    /// ```
+    fn partial_cmp(&self, _: &super::error_value::ErrorValue<T>) -> Option<Ordering> {
+        Some(Ordering::Greater)
+    }
+}
+impl<T> PartialEq<super::error_value::ErrorValue<T>> for ScoreValue<T> {
+    /// Checks equality between a score and error.
+    ///
+    /// Since they are different types, they are never equal.
+    ///
+    /// # Example
+    /// ```
+    /// # use ec_core::performance::{score_value::ScoreValue, error_value::ErrorValue};
+    /// #
+    /// assert_ne!(ScoreValue(100), ErrorValue(10));
+    /// assert_ne!(ScoreValue(10), ErrorValue(100));
+    /// assert_ne!(ScoreValue(10), ErrorValue(10));
+    /// ```
+    fn eq(&self, _: &super::error_value::ErrorValue<T>) -> bool {
+        false
+    }
+}
+
 impl<T: PartialEq> PartialEq<T> for ScoreValue<T> {
     /// Checks the value of a score for equality
     ///

@@ -23,7 +23,7 @@ use crate::{
 macro_rules! derived_ident {
     ($($literal_part: expr),*) => {
         {
-            #[allow(unused_imports)]
+            #[allow(clippy::allow_attributes,unused_imports, reason = "Inside macro; might not be used depending on params.")]
             use syn::ext::IdentExt;
             syn::Ident::new_raw(
                 &[$(format!(
@@ -46,6 +46,11 @@ macro_rules! derived_ident {
     clippy::too_many_arguments,
     reason = "We'll fix this with a eventual rewrite"
 )]
+#[expect(
+    clippy::too_many_lines,
+    reason = "Needs to be refactored; kind of difficult to do with parsing code; so ignoring for \
+              now"
+)]
 pub fn generate_builder(
     macro_span: Span,
     struct_ident: &Ident,
@@ -54,14 +59,15 @@ pub fn generate_builder(
     stacks: &StacksInput,
     exec_stack: &ExecStackInput,
     input_instructions: SingleFieldInput,
-    max_instruction_steps: SingleFieldInput,
-) -> syn::Result<TokenStream> {
+    max_instruction_steps: &SingleFieldInput,
+) -> manyhow::Result<TokenStream> {
     let Some((exec_stack_ident, _, exec_stack_ty)) = exec_stack else {
         return Err(syn::Error::new(
             macro_span,
             "Need to declare exactly one exec stack using #[stack(exec)] to use the builder \
              feature.",
-        ));
+        )
+        .into());
     };
 
     let utilities_mod_ident = struct_ident.unraw().to_snake_case();
@@ -100,27 +106,22 @@ pub fn generate_builder(
 
     let max_instruction_steps_generic = max_instruction_steps
         .as_ref()
-        .map(|_| quote! {__MaxInstructionSteps,})
-        .unwrap_or_default();
+        .map_or_default(|_| quote! {__MaxInstructionSteps,});
     let max_instruction_steps_generic_with_state_bound = max_instruction_steps
         .as_ref()
-        .map(|_| quote! {__MaxInstructionSteps: #utilities_mod_ident::StackState,})
-        .unwrap_or_default();
+        .map_or_default(|_| quote! {__MaxInstructionSteps: #utilities_mod_ident::StackState,});
 
     let max_instruction_steps_generic_with_dataless_bound = max_instruction_steps
         .as_ref()
-        .map(|_| quote! {__MaxInstructionSteps: #utilities_mod_ident::StackState,})
-        .unwrap_or_default();
+        .map_or_default(|_| quote! {__MaxInstructionSteps: #utilities_mod_ident::StackState,});
 
     let max_instruction_steps_generic_with_size_and_data = max_instruction_steps
         .as_ref()
-        .map(|_| quote! {#utilities_mod_ident::WithSizeAndData,})
-        .unwrap_or_default();
+        .map_or_default(|_| quote! {#utilities_mod_ident::WithSizeAndData,});
 
     let max_instruction_steps_generic_default = max_instruction_steps
         .as_ref()
-        .map(|_| quote! {(),})
-        .unwrap_or_default();
+        .map_or_default(|_| quote! {(),});
 
     // List with length |stacks| of ()
     let default_states = stack_generics
@@ -250,7 +251,7 @@ pub fn generate_builder(
                     },
                     ty,
                 ),
-            )| {
+            )| ->  manyhow::Result<proc_macro2::TokenStream>{
                 let stack_ident = builder_methods_name
                     .as_ref()
                     .unwrap_or(field)
@@ -285,10 +286,10 @@ pub fn generate_builder(
                 });
 
                 let fn_ident = derived_ident!("with_", stack_ident, "_values").unraw();
-                let doctest_tokenstream = sample_values.as_ref().map(|sample_values| {
-                    let max_stack_size = ((sample_values.len() / 100) + 1) * 100;
+                let doctest_tokenstream = sample_values.as_ref().and_then(|sample_values| {
+                    let max_stack_size = sample_values.len().next_multiple_of(100);
                     let number_values = sample_values.len();
-                    let first_value = sample_values.iter().next().unwrap();
+                    let first_value = sample_values.iter().next()?;
                     let imports = [
                         Import::Path(
                             Some(syn::token::PathSep::default()),
@@ -302,8 +303,7 @@ pub fn generate_builder(
 
                     let with_max_instruction_steps = max_instruction_steps
                             .as_ref()
-                            .map(|_| quote! { .with_instruction_step_limit(1_000)})
-                            .unwrap_or_default();
+                            .map_or_default(|_| quote! { .with_instruction_step_limit(1_000)});
 
                     let doctest_code = quote! {
                         let state = #struct_ident::builder()
@@ -324,8 +324,9 @@ pub fn generate_builder(
                     )
                         .then_some("ignore");
 
-                    doctest(Some(&imports), None::<&str>, doctest_code, Some(outro), ignore_attr)
-                });
+                    Some(doctest(Some(&imports), None::<&str>, &doctest_code.to_string(),
+                        Some(outro), ignore_attr))
+                }).transpose()?;
 
                 let example_section = sample_values.is_some().then_some(quote! {
                         ///
@@ -334,7 +335,7 @@ pub fn generate_builder(
                         #doctest_tokenstream
                 });
 
-                quote! {
+                Ok(quote! {
                     impl<
                         __Exec: #utilities_mod_ident::StackState,
                         #max_instruction_steps_generic_with_state_bound
@@ -381,10 +382,10 @@ pub fn generate_builder(
                             })
                         }
                     }
-                }
+                })
             },
         )
-        .collect::<proc_macro2::TokenStream>();
+        .collect::<manyhow::Result<proc_macro2::TokenStream>>()?;
 
     let set_max_size_impl = stacks
         .iter()
@@ -486,7 +487,7 @@ pub fn generate_builder(
             .map(|(_, _, ty)| ty))
             .next()
             .map(|ty| (true, ty)))
-        .map(|(ignore, ty)| {
+        .map(|(ignore, ty)| -> manyhow::Result<proc_macro2::TokenStream> {
             let imports = [
                 Import::Path(
                     Some(syn::token::PathSep::default()),
@@ -499,8 +500,7 @@ pub fn generate_builder(
 
             let with_max_instruction_steps = max_instruction_steps
                     .as_ref()
-                    .map(|_| quote! { .with_instruction_step_limit(1_000)})
-                    .unwrap_or_default();
+                    .map_or_default(|_| quote! { .with_instruction_step_limit(1_000)});
 
             let doctest_code = quote! {
                 let state = #struct_ident::builder()
@@ -521,18 +521,18 @@ pub fn generate_builder(
             let doctest_tokenstream = doctest(
                 Some(&imports),
                 None::<&str>,
-                doctest_code,
+                &doctest_code.to_string(),
                 Some(outro),
                 ignore_attr
-            );
+            )?;
 
-            quote! {
+            Ok(quote! {
                     ///
                     /// # Examples
                     ///
                     #doctest_tokenstream
-            }
-        });
+            })
+        }).transpose()?;
 
     Ok(quote! {
         impl #impl_generics #struct_ident #type_generics #where_clause {

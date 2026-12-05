@@ -6,7 +6,6 @@ members = ["packages/*"]
 
 [workspace.package]
 version = "0.1.0"
-authors = ["Nic McPhee", "Justus Flügel", "Many cool people on Twitch"]
 edition = "2021"
 description = "An evolutionary computation system in Rust"
 documentation = "https://github.com/unhindered-ec/unhindered-ec"

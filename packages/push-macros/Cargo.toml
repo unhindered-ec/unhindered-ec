@@ -1,7 +1,6 @@
 [package]
 name = "push_macros"
 version = { workspace = true }
-authors = { workspace = true }
 edition = { workspace = true }
 description = { workspace = true }
 documentation = { workspace = true }
@@ -18,10 +17,12 @@ proc-macro = true
 
 [dependencies]
 ident_case_conversions = "1.0.0"
-itertools = { workspace = true }
 macro_railroad_annotation = { workspace = true }
 manyhow = "0.14.0"
 prettyplease = "0.3.0"
 proc-macro2 = "1.0.81"
 quote = "1.0.33"
 syn = { version = "3.0.3", features = ["extra-traits", "full", "printing"] }
+
+[lints]
+workspace = true

@@ -1,4 +1,5 @@
 use error::{SelectionError, ZeroWeight};
+use num_traits::Zero;
 use rand::Rng;
 use with_weight::WithWeight;
 
@@ -23,9 +24,9 @@ pub mod with_weighted_item;
 /// # let _ = my_weighted;
 /// ```
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Weighted<T> {
+pub struct Weighted<T, W = u32> {
     item: T,
-    weight: u32,
+    weight: W,
 }
 
 /// Create a new weighted `T` using its Default implementation and with a
@@ -39,7 +40,7 @@ where
     }
 }
 
-impl<T> Weighted<T> {
+impl<T, W> Weighted<T, W> {
     /// Create a new weighted `T` with the given weight
     ///
     /// # Example
@@ -50,12 +51,13 @@ impl<T> Weighted<T> {
     /// let my_weighted = Weighted::new(Best, 10);
     /// # let _ = my_weighted;
     /// ```
-    pub const fn new(item: T, weight: u32) -> Self {
+    pub const fn new(item: T, weight: W) -> Self {
         Self { item, weight }
     }
 }
 
-impl<T> WithWeight for Weighted<T> {
+impl<T, W> WithWeight for Weighted<T, W> {
+    type Weight = W;
     /// Weight that the given `T` is annotated with
     ///
     /// # Example
@@ -66,17 +68,18 @@ impl<T> WithWeight for Weighted<T> {
     /// let my_weighted = Weighted::new(Best, 10);
     ///
     /// let weight = my_weighted.weight();
-    /// assert_eq!(weight, 10);
+    /// assert_eq!(*weight, 10);
     /// ```
-    fn weight(&self) -> u32 {
-        self.weight
+    fn weight(&self) -> &W {
+        &self.weight
     }
 }
 
-impl<P, T> Selector<P> for Weighted<T>
+impl<P, T, W> Selector<P> for Weighted<T, W>
 where
     P: Population,
     T: Selector<P>,
+    W: Zero,
 {
     type Error = SelectionError<T::Error>;
 
@@ -122,7 +125,7 @@ where
         population: &'pop P,
         rng: &mut R,
     ) -> Result<&'pop <P as Population>::Individual, Self::Error> {
-        if self.weight == 0 {
+        if self.weight.is_zero() {
             return Err(ZeroWeight.into());
         }
         self.item

@@ -19,12 +19,10 @@ use ec_core::{
         genome_scorer::GenomeScorer,
         mutator::Mutate,
         recombinator::Recombine,
-        selector::{
-            Select, Selector, best::Best, dyn_weighted::DynWeighted, lexicase::Lexicase,
-            tournament::Tournament,
-        },
+        selector::{Select, Selector, best::Best, lexicase::Lexicase, tournament::Tournament},
     },
     performance::{score_value::ScoreValue, test_results::TestResults},
+    weighted::{Weighted, with_weighted_item::WithWeightedItem},
 };
 use ec_linear::{
     genome::bitstring::Bitstring, mutator::with_one_over_length::WithOneOverLength,
@@ -71,9 +69,9 @@ fn main() -> miette::Result<()> {
 
     let num_test_cases = 2 * bit_length - 1;
 
-    let selector = DynWeighted::new(Best, 1)
-        .with_selector(Lexicase::new(num_test_cases), 5)
-        .with_selector(Tournament::binary(), population_size - 1);
+    let selector = Weighted::new(Best, 1)
+        .with_item_and_weight(Lexicase::new(num_test_cases), 5)
+        .with_item_and_weight(Tournament::binary(), population_size - 1)?;
 
     let population: Vec<_> = StandardUniform
         .into_collection(bit_length)
