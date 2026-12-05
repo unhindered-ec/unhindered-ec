@@ -6,6 +6,13 @@ pub enum RunModel {
     Parallel,
 }
 
+impl RunModel {
+    #[must_use]
+    pub const fn is_parallel(self) -> bool {
+        matches!(self, Self::Parallel)
+    }
+}
+
 #[derive(clap::ValueEnum, Copy, Clone, Debug)]
 pub enum TargetProblem {
     DegreeThree,
