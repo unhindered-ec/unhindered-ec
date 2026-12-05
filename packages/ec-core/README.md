@@ -29,8 +29,6 @@ This crate provides core evolutionary computation functionality, such as interfa
 - `Genome`, the component of `Individual`s that evolves over time
 - `Individual` (a trait) and `EcIndividual` (a simple struct implementing the `Individual` trait)[^subject-to-change]
 - `Population`, which is typically a collection of `Individual`s
-- `Generation`,[^subject-to-change] which represents a `Population`
-  at a given point in time during the evolutionary process
 
 ## Operators
 
@@ -43,6 +41,7 @@ type to another. This includes:
   is typically how parents are selected, preferring individuals with better scores.
 - `Mutator`, which maps from one `Genome` to a (presumably modified) `Genome` via some kind of mutation operator
 - `Recombinator`, which maps from one or more `Genome`s to a (child) `Genome` via some kind of recombination operator like uniform crossover
+- `Evolver`, which maps from a `Population` of `Individual`s to a new `Population`, typically by selecting parents and applying mutation and recombination operators to produce child individuals.
 - Compositional operators such as `And` and `Then`.
 
 ## Generating random values

@@ -11,10 +11,10 @@ use std::iter::once;
 use clap::Parser;
 use ec_core::{
     distributions::collection::ConvertToCollectionDistribution,
-    generation::Generation,
     individual::{ec::WithScorer, scorer::FnScorer},
     operator::{
-        Composable,
+        Composable, Either,
+        evolver::{Evolver, Parallel, Serial},
         genome_extractor::GenomeExtractor,
         genome_scorer::GenomeScorer,
         mutator::Mutate,
@@ -73,7 +73,7 @@ fn main() -> miette::Result<()> {
 
     let selector = Lexicase::new(num_test_cases);
 
-    let population: Vec<_> = StandardUniform
+    let mut population: Vec<_> = StandardUniform
         .to_collection(bit_length)
         .with_scorer(scorer)
         .into_collection(population_size)
@@ -101,21 +101,18 @@ fn main() -> miette::Result<()> {
         .then(Mutate::new(WithOneOverLength))
         .wrap::<GenomeScorer<_, _>>(scorer);
 
-    // generation::new() will take
-    //   * a pipeline that gets us from population -> new individual
-    //   * an initial population.
-    let mut generation = Generation::new(make_new_individual, population);
+    let evolver = match run_model {
+        RunModel::Serial => Either::left(Serial::new(make_new_individual)),
+        RunModel::Parallel => Either::right(Parallel::new(make_new_individual)),
+    };
 
     // TODO: It might be useful to insert some kind of logging system so we can
     //   make this less imperative in nature.
 
     for generation_number in 0..max_generations {
-        match run_model {
-            RunModel::Serial => generation.serial_next()?,
-            RunModel::Parallel => generation.par_next()?,
-        }
+        population = evolver.evolve(population, &mut rng)?;
 
-        let best = Best.select(generation.population(), &mut rng)?;
+        let best = Best.select(&population, &mut rng)?;
         // TODO: Change 2 to be the smallest number of digits needed for
         //  max_generations-1.
         println!("Generation {generation_number:2} best is {best}");
