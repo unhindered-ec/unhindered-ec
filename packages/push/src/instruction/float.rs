@@ -268,25 +268,27 @@ mod test {
     fn from_wraps_each_stack_instruction() {
         use crate::instruction::common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, Swap};
 
+        assert_eq!(FloatInstruction::from(Pop::new()), FloatInstruction::pop());
         assert_eq!(
-            [
-                FloatInstruction::from(Pop::new()),
-                FloatInstruction::from(PushValue::new(ordered_float::OrderedFloat(1.5))),
-                FloatInstruction::from(Dup::new()),
-                FloatInstruction::from(Swap::new()),
-                FloatInstruction::from(IsEmpty::new()),
-                FloatInstruction::from(StackDepth::new()),
-                FloatInstruction::from(Flush::new()),
-            ],
-            [
-                FloatInstruction::pop(),
-                FloatInstruction::push(1.5),
-                FloatInstruction::dup(),
-                FloatInstruction::swap(),
-                FloatInstruction::is_empty(),
-                FloatInstruction::stack_depth(),
-                FloatInstruction::flush(),
-            ]
+            FloatInstruction::from(PushValue::new(ordered_float::OrderedFloat(1.5))),
+            FloatInstruction::push(1.5)
+        );
+        assert_eq!(FloatInstruction::from(Dup::new()), FloatInstruction::dup());
+        assert_eq!(
+            FloatInstruction::from(Swap::new()),
+            FloatInstruction::swap()
+        );
+        assert_eq!(
+            FloatInstruction::from(IsEmpty::new()),
+            FloatInstruction::is_empty()
+        );
+        assert_eq!(
+            FloatInstruction::from(StackDepth::new()),
+            FloatInstruction::stack_depth()
+        );
+        assert_eq!(
+            FloatInstruction::from(Flush::new()),
+            FloatInstruction::flush()
         );
     }
 
