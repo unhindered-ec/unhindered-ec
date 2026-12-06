@@ -1,6 +1,9 @@
-use std::{borrow::Borrow, fmt::Display};
+use std::{
+    borrow::Borrow,
+    fmt::{self, Display, Formatter},
+};
 
-use strum_macros::EnumIter;
+use strum::IntoEnumIterator;
 
 use super::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, Swap};
 use crate::{
@@ -17,18 +20,13 @@ use crate::{
 ///
 /// `P` is the type that holds the value of the `Push` instruction. A stack can
 /// set `P` to `Box<PushValue<T>>` if `T` contains the instruction type itself.
-// The strum derives copy only the `where` clause of the enum into their
-// impls. `Display` needs `T: Display`, and `EnumIter` needs `T: Default`.
-#[derive(Debug, strum_macros::Display, Copy, Clone, PartialEq, Eq, EnumIter)]
+// `Display` and `IntoEnumIterator` are written by hand. The strum derives copy
+// only the `where` clause of the enum, and the enum must have no bounds.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 #[must_use]
-pub enum StackInstruction<T, P = PushValue<T>>
-where
-    T: Default + Display,
-    P: Default + Display,
-{
+pub enum StackInstruction<T, P = PushValue<T>> {
     Pop(Pop<T>),
-    #[strum(to_string = "{0}")]
     Push(P),
     Dup(Dup<T>),
     Swap(Swap<T>),
@@ -37,20 +35,13 @@ where
     Flush(Flush<T>),
 }
 
-impl<T> StackInstruction<T>
-where
-    T: Default + Display,
-{
+impl<T> StackInstruction<T> {
     pub const fn push(value: T) -> Self {
         Self::Push(PushValue::new(value))
     }
 }
 
-impl<T, P> StackInstruction<T, P>
-where
-    T: Default + Display,
-    P: Default + Display,
-{
+impl<T, P> StackInstruction<T, P> {
     pub const fn pop() -> Self {
         Self::Pop(Pop::new())
     }
@@ -71,25 +62,53 @@ where
     }
 }
 
-impl<T, P> NumOpens for StackInstruction<T, P>
+impl<T, P> Display for StackInstruction<T, P>
 where
-    T: Default + Display,
-    P: Default + Display,
+    P: Display,
 {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Pop(_) => f.write_str("Pop"),
+            Self::Push(push) => push.fmt(f),
+            Self::Dup(_) => f.write_str("Dup"),
+            Self::Swap(_) => f.write_str("Swap"),
+            Self::IsEmpty(_) => f.write_str("IsEmpty"),
+            Self::StackDepth(_) => f.write_str("StackDepth"),
+            Self::Flush(_) => f.write_str("Flush"),
+        }
+    }
 }
 
-impl<T, P> Instruction for StackInstruction<T, P>
+impl<T, P> IntoEnumIterator for StackInstruction<T, P>
 where
-    T: Default + Display,
-    P: Default + Display,
+    T: Clone,
+    P: Clone + Default,
 {
+    type Iterator = std::array::IntoIter<Self, 7>;
+
+    fn iter() -> Self::Iterator {
+        [
+            Self::pop(),
+            Self::Push(P::default()),
+            Self::dup(),
+            Self::swap(),
+            Self::is_empty(),
+            Self::stack_depth(),
+            Self::flush(),
+        ]
+        .into_iter()
+    }
 }
+
+impl<T, P> NumOpens for StackInstruction<T, P> {}
+
+impl<T, P> Instruction for StackInstruction<T, P> {}
 
 impl<S, T, P> Perform<S> for StackInstruction<T, P>
 where
     S: Clone + HasStack<T> + HasStack<bool> + HasStack<i64>,
-    T: Clone + Default + Display,
-    P: Borrow<PushValue<T>> + Default + Display,
+    T: Clone,
+    P: Borrow<PushValue<T>>,
 {
     type Error = StackError;
 
