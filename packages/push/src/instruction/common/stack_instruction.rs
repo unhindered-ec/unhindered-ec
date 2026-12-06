@@ -1,7 +1,4 @@
-use std::{
-    borrow::Borrow,
-    fmt::{self, Display, Formatter},
-};
+use std::fmt::{self, Display, Formatter};
 
 use strum::IntoEnumIterator;
 
@@ -35,8 +32,8 @@ pub enum StackInstruction<T, P = PushValue<T>> {
     Flush(Flush<T>),
 }
 
-impl<T> StackInstruction<T> {
-    pub const fn push(value: T) -> Self {
+impl<T, P> StackInstruction<T, PushValue<P>> {
+    pub const fn push(value: P) -> Self {
         Self::Push(PushValue::new(value))
     }
 }
@@ -108,14 +105,14 @@ impl<S, T, P> Perform<S> for StackInstruction<T, P>
 where
     S: Clone + HasStack<T> + HasStack<bool> + HasStack<i64>,
     T: Clone,
-    P: Borrow<PushValue<T>>,
+    P: Perform<S, Error = StackError>,
 {
     type Error = StackError;
 
     fn perform(&self, state: S) -> InstructionResult<S, Self::Error> {
         match self {
             Self::Pop(pop) => pop.perform(state),
-            Self::Push(push) => push.borrow().perform(state),
+            Self::Push(push) => push.perform(state),
             Self::Dup(dup) => dup.perform(state),
             Self::Swap(swap) => swap.perform(state),
             Self::IsEmpty(is_empty) => is_empty.perform(state),

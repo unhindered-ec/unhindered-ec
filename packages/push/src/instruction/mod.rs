@@ -61,10 +61,13 @@ static_assertions::assert_obj_safe!(Perform<(), Error = ()>);
 
 impl Instruction for Box<dyn Instruction> {}
 
-impl<S, E> Perform<S> for Box<dyn Perform<S, Error = E>> {
-    type Error = E;
+impl<S, I> Perform<S> for Box<I>
+where
+    I: Perform<S> + ?Sized,
+{
+    type Error = I::Error;
 
-    fn perform(&self, state: S) -> InstructionResult<S, E> {
+    fn perform(&self, state: S) -> InstructionResult<S, Self::Error> {
         self.as_ref().perform(state)
     }
 }
