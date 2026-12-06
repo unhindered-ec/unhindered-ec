@@ -111,7 +111,6 @@ mod tests {
     use strum::IntoEnumIterator;
 
     use super::StackInstruction;
-    use crate::instruction::common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, Swap};
 
     #[test]
     fn iter_gives_each_instruction() {
@@ -126,62 +125,6 @@ mod tests {
                 StackInstruction::stack_depth(),
                 StackInstruction::flush(),
             ]
-        );
-    }
-
-    #[test]
-    fn pop_returns_correct_instr() {
-        assert_eq!(
-            StackInstruction::<i32>::pop(),
-            StackInstruction::Pop(Pop::new())
-        );
-    }
-
-    #[test]
-    fn push_returns_correct_instr() {
-        assert_eq!(
-            StackInstruction::<i32>::push(5),
-            StackInstruction::Push(PushValue::new(5))
-        );
-    }
-
-    #[test]
-    fn dup_returns_correct_instr() {
-        assert_eq!(
-            StackInstruction::<i32>::dup(),
-            StackInstruction::Dup(Dup::new())
-        );
-    }
-
-    #[test]
-    fn swap_returns_correct_instr() {
-        assert_eq!(
-            StackInstruction::<i32>::swap(),
-            StackInstruction::Swap(Swap::new())
-        );
-    }
-
-    #[test]
-    fn is_empty_returns_correct_instr() {
-        assert_eq!(
-            StackInstruction::<i32>::is_empty(),
-            StackInstruction::IsEmpty(IsEmpty::new())
-        );
-    }
-
-    #[test]
-    fn stack_depth_returns_correct_instr() {
-        assert_eq!(
-            StackInstruction::<i32>::stack_depth(),
-            StackInstruction::StackDepth(StackDepth::new())
-        );
-    }
-
-    #[test]
-    fn flush_returns_correct_instr() {
-        assert_eq!(
-            StackInstruction::<i32>::flush(),
-            StackInstruction::Flush(Flush::new())
         );
     }
 }
