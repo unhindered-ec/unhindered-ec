@@ -5,8 +5,8 @@ use ec_core::{
     distributions::{collection::ConvertToCollectionDistribution, conversion::IntoDistribution},
     individual::{ec::WithScorer, scorer::FnScorer},
     operator::{
-        Composable, Either,
-        evolver::{Evolver, Parallel, Serial},
+        Composable,
+        evolver::{Evolver, Serial},
         genome_extractor::GenomeExtractor,
         genome_scorer::GenomeScorer,
         mutator::Mutate,
@@ -32,7 +32,7 @@ use rand::{
 };
 use strum::IntoEnumIterator;
 
-use crate::args::{CliArgs, RunModel};
+use crate::args::CliArgs;
 
 // An input for this problem is a tuple of four `i64`s.
 #[derive(Copy, Clone)]
@@ -127,10 +127,7 @@ fn main() -> miette::Result<()> {
         .then(Mutate::new(umad))
         .wrap::<GenomeScorer<_, _>>(scorer);
 
-    let evolver = match run_model {
-        RunModel::Serial => Either::left(Serial::new(make_new_individual)),
-        RunModel::Parallel => Either::right(Parallel::new(make_new_individual)),
-    };
+    let evolver = Serial::new(make_new_individual).or_parallel_if(run_model.is_parallel());
 
     for generation_number in 0..max_generations {
         population = evolver.evolve(population, &mut rng)?;
