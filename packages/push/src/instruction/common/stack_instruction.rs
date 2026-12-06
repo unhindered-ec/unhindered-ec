@@ -105,6 +105,8 @@ impl<S, T, P> Perform<S> for StackInstruction<T, P>
 where
     S: Clone + HasStack<T> + HasStack<bool> + HasStack<i64>,
     T: Clone,
+    // Every arm must return a `StackError`. Use `P::Error: Into<StackError>`
+    // and `map_err_into()` if a push type needs its own error type.
     P: Perform<S, Error = StackError>,
 {
     type Error = StackError;
