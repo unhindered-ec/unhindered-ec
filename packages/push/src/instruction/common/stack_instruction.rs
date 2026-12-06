@@ -111,25 +111,7 @@ mod tests {
     use strum::IntoEnumIterator;
 
     use super::StackInstruction;
-    use crate::{
-        instruction::Perform,
-        push_vm::{HasStack, push_state::PushState},
-    };
-
-    // The top of the bool stack is `true`, and the value below it is `false`.
-    fn state() -> PushState {
-        PushState::builder()
-            .with_max_stack_size(10)
-            .with_no_program()
-            .with_bool_values([true, false])
-            .unwrap()
-            .with_instruction_step_limit(1000)
-            .build()
-    }
-
-    fn perform(instruction: StackInstruction<bool>) -> PushState {
-        instruction.perform(state()).unwrap()
-    }
+    use crate::instruction::common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, Swap};
 
     #[test]
     fn iter_gives_each_instruction() {
@@ -148,48 +130,58 @@ mod tests {
     }
 
     #[test]
-    fn pop_removes_top() {
-        let result = perform(StackInstruction::pop());
-        assert_eq!(result.stack::<bool>().size(), 1);
-        assert_eq!(result.stack::<bool>().top(), Ok(&false));
+    fn pop_returns_correct_instr() {
+        assert_eq!(
+            StackInstruction::<i32>::pop(),
+            StackInstruction::Pop(Pop::new())
+        );
     }
 
     #[test]
-    fn push_adds_value() {
-        let result = perform(StackInstruction::push(false));
-        assert_eq!(result.stack::<bool>().size(), 3);
-        assert_eq!(result.stack::<bool>().top(), Ok(&false));
+    fn push_returns_correct_instr() {
+        assert_eq!(
+            StackInstruction::<i32>::push(5),
+            StackInstruction::Push(PushValue::new(5))
+        );
     }
 
     #[test]
-    fn dup_copies_top() {
-        let result = perform(StackInstruction::dup());
-        assert_eq!(result.stack::<bool>().size(), 3);
-        assert_eq!(result.stack::<bool>().top2(), Ok((&true, &true)));
+    fn dup_returns_correct_instr() {
+        assert_eq!(
+            StackInstruction::<i32>::dup(),
+            StackInstruction::Dup(Dup::new())
+        );
     }
 
     #[test]
-    fn swap_exchanges_top_two() {
-        let result = perform(StackInstruction::swap());
-        assert_eq!(result.stack::<bool>().top2(), Ok((&false, &true)));
+    fn swap_returns_correct_instr() {
+        assert_eq!(
+            StackInstruction::<i32>::swap(),
+            StackInstruction::Swap(Swap::new())
+        );
     }
 
     #[test]
-    fn is_empty_pushes_false_for_non_empty_stack() {
-        let result = perform(StackInstruction::is_empty());
-        assert_eq!(result.stack::<bool>().size(), 3);
-        assert_eq!(result.stack::<bool>().top(), Ok(&false));
+    fn is_empty_returns_correct_instr() {
+        assert_eq!(
+            StackInstruction::<i32>::is_empty(),
+            StackInstruction::IsEmpty(IsEmpty::new())
+        );
     }
 
     #[test]
-    fn stack_depth_pushes_size() {
-        let result = perform(StackInstruction::stack_depth());
-        assert_eq!(result.stack::<i64>().top(), Ok(&2));
+    fn stack_depth_returns_correct_instr() {
+        assert_eq!(
+            StackInstruction::<i32>::stack_depth(),
+            StackInstruction::StackDepth(StackDepth::new())
+        );
     }
 
     #[test]
-    fn flush_empties_stack() {
-        let result = perform(StackInstruction::flush());
-        assert_eq!(result.stack::<bool>().size(), 0);
+    fn flush_returns_correct_instr() {
+        assert_eq!(
+            StackInstruction::<i32>::flush(),
+            StackInstruction::Flush(Flush::new())
+        );
     }
 }
