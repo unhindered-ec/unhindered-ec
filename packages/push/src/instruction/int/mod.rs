@@ -2,11 +2,6 @@ mod abs;
 mod clamp;
 mod negate;
 
-use clamp::Clamp;
-use miette::Diagnostic;
-use ordered_float::OrderedFloat;
-use strum::IntoEnumIterator;
-
 use self::{abs::Abs, negate::Negate};
 use super::{
     PushInstruction, PushInstructionError,
@@ -21,14 +16,20 @@ use crate::{
         stack::{HasStack, PushOnto, Stack, StackDiscard, StackError},
     },
 };
+use clamp::Clamp;
+use miette::Diagnostic;
+use ordered_float::OrderedFloat;
 
-// `IntoEnumIterator` is written by hand below, because the `EnumIter`
-// derive gives only one instruction for the `Stack` variant.
-#[derive(Debug, strum_macros::Display, Copy, Clone, PartialEq, Eq)]
+// `FlattenEnumIter` in place of the strum `EnumIter` derive, because
+// `EnumIter` gives only one instruction for the `Stack` variant.
+#[derive(
+    Debug, strum_macros::Display, Copy, Clone, PartialEq, Eq, push_macros::FlattenEnumIter,
+)]
 #[non_exhaustive]
 #[must_use]
 pub enum IntInstruction {
     // The common stack instructions, for the integer stack
+    #[flatten]
     #[strum(to_string = "{0}")]
     Stack(StackInstruction<i64>),
     Print(Print<i64>),
@@ -176,49 +177,6 @@ impl IntInstruction {
     }
     pub const fn from_float_approx() -> Self {
         Self::FromFloatApprox
-    }
-}
-
-// Keep this list in step with the variants of `IntInstruction`.
-impl IntoEnumIterator for IntInstruction {
-    type Iterator = std::vec::IntoIter<Self>;
-
-    fn iter() -> Self::Iterator {
-        StackInstruction::iter()
-            .map(Self::Stack)
-            .chain([
-                Self::Print(Print::new()),
-                Self::PrintLn(PrintLn::new()),
-                Self::Negate(Negate::new()),
-                Self::Abs(Abs::new()),
-                Self::Min,
-                Self::Max,
-                Self::Clamp(Clamp::new()),
-                Self::Inc,
-                Self::Dec,
-                Self::Add,
-                Self::Subtract,
-                Self::Multiply,
-                Self::ProtectedDivide,
-                Self::Mod,
-                Self::Power,
-                Self::Square,
-                Self::IsZero,
-                Self::IsPositive,
-                Self::IsNegative,
-                Self::IsEven,
-                Self::IsOdd,
-                Self::Equal,
-                Self::NotEqual,
-                Self::LessThan,
-                Self::LessThanEqual,
-                Self::GreaterThan,
-                Self::GreaterThanEqual,
-                Self::FromBoolean,
-                Self::FromFloatApprox,
-            ])
-            .collect::<Vec<_>>()
-            .into_iter()
     }
 }
 

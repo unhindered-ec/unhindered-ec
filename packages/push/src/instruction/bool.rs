@@ -1,7 +1,5 @@
 use std::ops::Not;
 
-use strum::IntoEnumIterator;
-
 use super::{
     PushInstruction, PushInstructionError,
     common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, StackInstruction, Swap},
@@ -16,13 +14,14 @@ use crate::{
     },
 };
 
-// `IntoEnumIterator` is written by hand below, because the `EnumIter`
-// derive gives only one instruction for the `Stack` variant.
-#[derive(Debug, strum_macros::Display, Clone, PartialEq, Eq)]
+// `FlattenEnumIter` in place of the strum `EnumIter` derive, because
+// `EnumIter` gives only one instruction for the `Stack` variant.
+#[derive(Debug, strum_macros::Display, Clone, PartialEq, Eq, push_macros::FlattenEnumIter)]
 #[non_exhaustive]
 #[must_use]
 pub enum BoolInstruction {
     // The common stack instructions, for the boolean stack
+    #[flatten]
     #[strum(to_string = "{0}")]
     Stack(StackInstruction<bool>),
     Print(Print<bool>),
@@ -85,28 +84,6 @@ impl BoolInstruction {
     }
     pub const fn from_int() -> Self {
         Self::FromInt
-    }
-}
-
-// Keep this list in step with the variants of `BoolInstruction`.
-impl IntoEnumIterator for BoolInstruction {
-    type Iterator = std::vec::IntoIter<Self>;
-
-    fn iter() -> Self::Iterator {
-        StackInstruction::iter()
-            .map(Self::Stack)
-            .chain([
-                Self::Print(Print::new()),
-                Self::Println(PrintLn::new()),
-                Self::Not,
-                Self::Or,
-                Self::And,
-                Self::Xor,
-                Self::Implies,
-                Self::FromInt,
-            ])
-            .collect::<Vec<_>>()
-            .into_iter()
     }
 }
 

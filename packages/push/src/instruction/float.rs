@@ -1,6 +1,3 @@
-use ordered_float::OrderedFloat;
-use strum::IntoEnumIterator;
-
 use super::{
     PushInstruction, PushInstructionError,
     common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, StackInstruction, Swap},
@@ -15,14 +12,18 @@ use crate::{
         stack::{PushOnto, Stack, StackDiscard, StackError},
     },
 };
+use ordered_float::OrderedFloat;
 
-// `IntoEnumIterator` is written by hand below, because the `EnumIter`
-// derive gives only one instruction for the `Stack` variant.
-#[derive(Debug, strum_macros::Display, Copy, Clone, Eq, PartialEq)]
+// `FlattenEnumIter` in place of the strum `EnumIter` derive, because
+// `EnumIter` gives only one instruction for the `Stack` variant.
+#[derive(
+    Debug, strum_macros::Display, Copy, Clone, Eq, PartialEq, push_macros::FlattenEnumIter,
+)]
 #[non_exhaustive]
 #[must_use]
 pub enum FloatInstruction {
     // The common stack instructions, for the float stack
+    #[flatten]
     #[strum(to_string = "{0}")]
     Stack(StackInstruction<OrderedFloat<f64>>),
     Print(Print<OrderedFloat<f64>>),
@@ -106,33 +107,6 @@ impl FloatInstruction {
     }
     pub const fn from_int_approx() -> Self {
         Self::FromIntApprox
-    }
-}
-
-// Keep this list in step with the variants of `FloatInstruction`.
-impl IntoEnumIterator for FloatInstruction {
-    type Iterator = std::vec::IntoIter<Self>;
-
-    fn iter() -> Self::Iterator {
-        StackInstruction::iter()
-            .map(Self::Stack)
-            .chain([
-                Self::Print(Print::new()),
-                Self::PrintLn(PrintLn::new()),
-                Self::Add,
-                Self::Subtract,
-                Self::Multiply,
-                Self::ProtectedDivide,
-                Self::Equal,
-                Self::NotEqual,
-                Self::GreaterThan,
-                Self::LessThan,
-                Self::GreaterThanOrEqual,
-                Self::LessThanOrEqual,
-                Self::FromIntApprox,
-            ])
-            .collect::<Vec<_>>()
-            .into_iter()
     }
 }
 
