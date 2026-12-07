@@ -4,9 +4,9 @@ mod parallel;
 mod serial;
 
 pub use self::{parallel::Parallel, serial::Serial};
-use crate::population::Population;
+use crate::generation::Generation;
 
-/// Evolves a population of individuals.
+/// Evolves a population of individuals from one generation to the next.
 ///
 /// # Examples
 ///
@@ -35,24 +35,24 @@ use crate::population::Population;
 ///     .then(GenomeExtractor)
 ///     .wrap::<GenomeScorer<_, _>>(scorer);
 /// let evolver = Serial::new(child_maker);
-/// let next = evolver.evolve(population, &mut rand::rng())?;
+/// let next = evolver.evolve((0, population), &mut rand::rng())?;
 ///
-/// assert_eq!(next, vec![EcIndividual::new(50, 50); 3]);
+/// assert_eq!(next, (1, vec![EcIndividual::new(50, 50); 3]));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-pub trait Evolver<P>
+pub trait Evolver<G>
 where
-    P: Population,
+    G: Generation,
 {
-    /// The error type returned when evolving the population fails.
+    /// The error type returned when evolving fails.
     type Error;
 
-    /// Evolves the given population into the next generation.
+    /// Evolves the given generation into the next generation.
     ///
     /// # Errors
     ///
-    /// This function will return an error if evolving the population fails.
-    fn evolve<Rng>(&self, population: P, rng: &mut Rng) -> Result<P, Self::Error>
+    /// This function will return an error if evolving the generation fails.
+    fn evolve<Rng>(&self, generation: G, rng: &mut Rng) -> Result<G, Self::Error>
     where
         Rng: rand::Rng + ?Sized;
 }
