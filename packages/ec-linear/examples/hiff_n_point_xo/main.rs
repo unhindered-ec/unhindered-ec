@@ -11,6 +11,7 @@ use std::iter::once;
 use clap::Parser;
 use ec_core::{
     distributions::collection::ConvertToCollectionDistribution,
+    generation::Generation,
     individual::{ec::WithScorer, scorer::FnScorer},
     operator::{
         Composable,
@@ -73,7 +74,7 @@ fn main() -> miette::Result<()> {
 
     let selector = Lexicase::new(num_test_cases);
 
-    let mut population: Vec<_> = StandardUniform
+    let population: Vec<_> = StandardUniform
         .to_collection(bit_length)
         .with_scorer(scorer)
         .into_collection(population_size)
@@ -106,10 +107,12 @@ fn main() -> miette::Result<()> {
     // TODO: It might be useful to insert some kind of logging system so we can
     //   make this less imperative in nature.
 
-    for generation_number in 0..max_generations {
-        population = evolver.evolve(population, &mut rng)?;
+    let mut generation = (0, population);
 
-        let best = Best.select(&population, &mut rng)?;
+    for generation_number in 0..max_generations {
+        generation = evolver.evolve(generation, &mut rng)?;
+
+        let best = Best.select(generation.population(), &mut rng)?;
         // TODO: Change 2 to be the smallest number of digits needed for
         //  max_generations-1.
         println!("Generation {generation_number:2} best is {best}");

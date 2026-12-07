@@ -5,6 +5,7 @@ use std::fmt::{Display, Formatter};
 use clap::Parser;
 use ec_core::{
     distributions::{collection::ConvertToCollectionDistribution, conversion::IntoDistribution},
+    generation::Generation,
     individual::{ec::WithScorer, scorer::FnScorer},
     operator::{
         Composable,
@@ -132,7 +133,7 @@ fn main() -> miette::Result<()> {
         instruction_set.into_distribution().into_diagnostic()?,
     );
 
-    let mut population: Vec<_> = gene_generator
+    let population: Vec<_> = gene_generator
         .to_collection(max_initial_instructions)
         .with_scorer(scorer)
         .into_collection(population_size)
@@ -155,10 +156,12 @@ fn main() -> miette::Result<()> {
 
     let evolver = Serial::new(make_new_individual).or_parallel_if(run_model.is_parallel());
 
-    for generation_number in 0..max_generations {
-        population = evolver.evolve(population, &mut rng)?;
+    let mut generation = (0, population);
 
-        let best = Best.select(&population, &mut rng)?;
+    for generation_number in 0..max_generations {
+        generation = evolver.evolve(generation, &mut rng)?;
+
+        let best = Best.select(generation.population(), &mut rng)?;
         println!("Generation {generation_number:4} best is {best}");
 
         let first_input = *training_cases
