@@ -1,5 +1,6 @@
 use ec_core::{
     distributions::collection::ConvertToCollectionDistribution,
+    generation::Generation,
     individual::{ec::WithScorer, scorer::FnScorer},
     operator::{
         Composable,
@@ -55,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     //
     // Finally we sample a single initial population from that
     // distribution.
-    let mut population: Vec<_> = StandardUniform // impl Distribution<bool>
+    let population: Vec<_> = StandardUniform // impl Distribution<bool>
         .to_collection(bit_length) // impl Distribution<Bitstring>
         .with_scorer(scorer) // impl Distribution<Individual>
         .into_collection(population_size) // impl Distribution<Population>
@@ -86,13 +87,15 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Use the operator pipeline to build each new generation in parallel.
     let evolver = Parallel::new(make_new_individual);
 
+    let mut generation = (0, population);
+
     // Run evolution for `max_generations`.
     for generation_number in 0..max_generations {
-        population = evolver.evolve(population, &mut rng)?;
+        generation = evolver.evolve(generation, &mut rng)?;
 
         // Select a "best" individual, i.e., an individual with the highest
         // score.
-        let best = Best.select(&population, &mut rng)?;
+        let best = Best.select(generation.population(), &mut rng)?;
         // Print that best individual.
         println!("Generation {generation_number:3} best is {best}");
     }

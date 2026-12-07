@@ -2,6 +2,7 @@ use std::marker::PhantomData;
 
 use super::{Evolver, Parallel};
 use crate::{
+    generation::Generation,
     operator::{Either, Operator},
     population::Population,
 };
@@ -9,12 +10,12 @@ use crate::{
 /// A serial evolver that uses a child maker to build the next generation of
 /// individuals.
 #[derive(Clone, Debug, Default)]
-pub struct Serial<C, P> {
+pub struct Serial<G, C> {
     child_maker: C,
-    _p: PhantomData<fn() -> P>,
+    _p: PhantomData<fn() -> G>,
 }
 
-impl<C, P> Serial<C, P> {
+impl<G, C> Serial<G, C> {
     /// Create a new serial evolver from the given child maker.
     pub const fn new(child_maker: C) -> Self {
         Self {
@@ -24,10 +25,10 @@ impl<C, P> Serial<C, P> {
     }
 }
 
-impl<C, P> Serial<C, P> {
+impl<G, C> Serial<G, C> {
     /// Convert this serial evolver into a parallel evolver if `parallel` is
     /// `true`.
-    pub fn or_parallel_if(self, parallel: bool) -> Either<Self, Parallel<C, P>> {
+    pub fn or_parallel_if(self, parallel: bool) -> Either<Self, Parallel<G, C>> {
         if parallel {
             Either::right(Parallel::new(self.child_maker))
         } else {
@@ -36,22 +37,24 @@ impl<C, P> Serial<C, P> {
     }
 }
 
-impl<C, P, E> Evolver<P> for Serial<C, P>
+impl<G, P, C, E> Evolver<G> for Serial<G, C>
 where
-    C: for<'a> Operator<&'a P, Output = P::Individual, Error = E>,
+    G: Generation<Population = P>,
     P: Population + FromIterator<P::Individual>,
+    C: for<'a> Operator<&'a P, Output = P::Individual, Error = E>,
 {
     type Error = E;
 
-    fn evolve<Rng>(&self, population: P, rng: &mut Rng) -> Result<P, Self::Error>
+    fn evolve<Rng>(&self, generation: G, rng: &mut Rng) -> Result<G, Self::Error>
     where
         Rng: rand::Rng + ?Sized,
     {
-        let new_population = std::iter::repeat_n(&population, population.size())
+        let size = generation.population().size();
+        let population = std::iter::repeat_n(generation.population(), size)
             .map(|pop| self.child_maker.apply(pop, rng))
             .collect::<Result<_, _>>()?;
 
-        Ok(new_population)
+        Ok(generation.advance(population))
     }
 }
 
@@ -76,9 +79,9 @@ mod tests {
             .then(GenomeExtractor)
             .wrap::<GenomeScorer<_, _>>(scorer);
         let next = Serial::new(child_maker)
-            .evolve(population, &mut rand::rng())
+            .evolve((0, population), &mut rand::rng())
             .unwrap();
 
-        assert_eq!(next, vec![EcIndividual::new(20, 20); 2]);
+        assert_eq!(next, (1, vec![EcIndividual::new(20, 20); 2]));
     }
 }
