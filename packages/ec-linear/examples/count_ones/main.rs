@@ -10,8 +10,10 @@ pub mod args;
 use clap::Parser;
 use ec_core::{
     distributions::collection::ConvertToCollectionDistribution,
-    generation::Generation,
-    individual::{ec::WithScorer, scorer::FnScorer},
+    individual::{
+        ec::{EcIndividual, WithScorer},
+        scorer::FnScorer,
+    },
     operator::{
         Composable,
         evolver::{Evolver, Serial},
@@ -35,6 +37,8 @@ use rand::{
 };
 
 use crate::args::CliArgs;
+
+type Pop = Vec<EcIndividual<Bitstring, TestResults<ScoreValue<i64>>>>;
 
 #[must_use]
 pub fn count_ones(bits: &[bool]) -> TestResults<ScoreValue<i64>> {
@@ -87,23 +91,26 @@ fn main() -> miette::Result<()> {
         .then(Mutate::new(WithOneOverLength))
         .wrap::<GenomeScorer<_, _>>(scorer);
 
-    let evolver = Serial::new(make_new_individual).or_parallel_if(run_model.is_parallel());
+    let evolver = Serial::new(make_new_individual)
+        .or_parallel_if(run_model.is_parallel())
+        .inspect(print_best);
 
     // TODO: It might be useful to insert some kind of logging system so we can
     //   make this less imperative in nature.
 
     let mut generation = (0, population);
 
-    for generation_number in 0..max_generations {
+    for _ in 0..max_generations {
         generation = evolver.evolve(generation, &mut rng)?;
-
-        let best = Best.select(generation.population(), &mut rng)?;
-        // TODO: Change 2 to be the smallest number of digits needed for
-        //  max_generations-1.
-        println!("Generation {generation_number:2} best is {best}");
     }
 
     Ok(())
+}
+
+fn print_best((index, population): &(usize, Pop)) {
+    if let Ok(best) = Best.select(population, &mut rand::rng()) {
+        println!("Generation {index:2} best is {best}");
+    }
 }
 
 #[cfg(test)]
