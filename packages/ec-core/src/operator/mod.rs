@@ -23,10 +23,12 @@ pub mod recombinator;
 pub mod selector;
 
 mod either;
+mod inspect;
 
 #[doc(inline)]
 pub use composable::Composable;
 pub use either::Either;
+pub use inspect::Inspect;
 
 /// An operator in a data pipeline
 ///
