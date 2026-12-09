@@ -1,4 +1,4 @@
-name: Rustdoc
+name: documentation
 
 on:
   push:
@@ -28,14 +28,51 @@ jobs:
         with:
           toolchain: nightly
 
+      - name: Install `mdbook` and `lychee` (which checks for broken links)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook@0.5.4, lychee
+
       - name: Build and link-check workspace rustdoc
         run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples -Zrustdoc-map --workspace --no-deps
 
+      - name: Build mdBook
+        run: mdbook build docs
+
       - name: Assemble site directory
         run: |
+          rm -rf _site
           mkdir -p _site/api
+          cp -r docs/book/* _site/
           cp -r target/doc/* _site/api/
-          echo '<meta http-equiv="refresh" content="0; url=api/index.html">' > _site/index.html
+          cat <<'EOF' > _site/index.html
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="refresh" content="0; url=api/index.html">
+            <title>Redirecting to API Documentation</title>
+            <link rel="canonical" href="api/index.html">
+          </head>
+          <body>
+            <p>
+              Redirecting to the
+              <a href="api/index.html">API documentation</a>...
+            </p>
+            <p>
+              If you're not redirected automatically,
+              <a href="api/index.html">click here</a>.
+            </p>
+            <script>
+              window.location.replace("api/index.html");
+            </script>
+          </body>
+          </html>
+          EOF
+
+      - name: Check internal links across mdbook and rustdoc
+        run: lychee --offline --root-dir "$PWD/_site" --exclude-path '_site/404\.html$' _site
 
       - name: Upload Pages artifact
         # v5.0.0
