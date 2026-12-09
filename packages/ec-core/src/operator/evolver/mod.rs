@@ -7,7 +7,10 @@ pub use self::{
     parallel::{Parallel, ParallelError},
     serial::{Serial, SerialError},
 };
-use crate::{generation::Generation, operator::Inspect};
+use crate::{
+    generation::Generation,
+    operator::{Inspect, Repeat},
+};
 
 /// Evolves a population of individuals from one generation to the next.
 ///
@@ -71,5 +74,17 @@ where
         Self: Sized,
     {
         Inspect::new(self, inspector)
+    }
+
+    /// Repeat the evolution process a given number of times.
+    ///
+    /// This method constructs a new [`Repeat`] evolver adapter that wraps the
+    /// current evolver and applies the inner evolver's `evolve` method the
+    /// specified number of times.
+    fn repeat(self, count: usize) -> Repeat<Self>
+    where
+        Self: Sized,
+    {
+        Repeat::new(self, count)
     }
 }
