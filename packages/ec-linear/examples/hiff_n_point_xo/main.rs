@@ -106,18 +106,11 @@ fn main() -> miette::Result<()> {
         .then(Mutate::new(WithOneOverLength))
         .wrap::<GenomeScorer<_, _>>(scorer);
 
-    let evolver = Serial::new(make_new_individual)
+    Serial::new(make_new_individual)
         .or_parallel_if(run_model.is_parallel())
-        .inspect(print_best);
-
-    // TODO: It might be useful to insert some kind of logging system so we can
-    //   make this less imperative in nature.
-
-    let mut generation = (0, population);
-
-    for _ in 0..max_generations {
-        generation = evolver.evolve(generation, &mut rng)?;
-    }
+        .inspect(print_best)
+        .repeat(max_generations)
+        .evolve((0, population), &mut rng)?;
 
     Ok(())
 }
