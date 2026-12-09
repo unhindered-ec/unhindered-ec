@@ -457,7 +457,7 @@ where
     /// Create a new [`Generation`] in-place using the current population and
     /// [`Operator`] for generating new children.
     ///
-    /// This version uses [`rayon`](mod@::rayon) to parallelize the generation
+    /// This version uses [`rayon`](https://docs.rs/rayon) to parallelize the generation
     /// of children for each individual. For a serial (single-thread)
     /// version, see [`Generation::serial_next`].
     ///
