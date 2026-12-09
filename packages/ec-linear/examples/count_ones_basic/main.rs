@@ -89,14 +89,10 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .wrap::<GenomeScorer<_, _>>(scorer);
 
     // Use the operator pipeline to build each new generation in parallel.
-    let evolver = Parallel::new(make_new_individual).inspect(print_best);
-
-    let mut generation = (0, population);
-
-    // Run evolution for `max_generations`.
-    for _ in 0..max_generations {
-        generation = evolver.evolve(generation, &mut rng)?;
-    }
+    Parallel::new(make_new_individual)
+        .inspect(print_best)
+        .repeat(max_generations)
+        .evolve((0, population), &mut rng)?;
 
     Ok(())
 }
