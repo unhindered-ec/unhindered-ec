@@ -4,7 +4,7 @@ authors = ["Nic McPhee", "et al"]
 language = "en"
 
 [rust]
-edition="2021"
+edition = "2021"
 
 [output.html]
 site-url = "/unhindered-ec/"
