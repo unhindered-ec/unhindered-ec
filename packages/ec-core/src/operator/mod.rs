@@ -25,12 +25,14 @@ pub mod selector;
 mod either;
 mod inspect;
 mod repeat;
+mod until;
 
 #[doc(inline)]
 pub use composable::Composable;
 pub use either::Either;
 pub use inspect::Inspect;
 pub use repeat::Repeat;
+pub use until::Until;
 
 /// An operator in a data pipeline
 ///

@@ -4,7 +4,10 @@ use clap::Parser;
 use ec_core::{
     distributions::{collection::ConvertToCollectionDistribution, conversion::IntoDistribution},
     generation::Generation,
-    individual::{ec::WithScorer, scorer::FnScorer},
+    individual::{
+        ec::{EcIndividual, WithScorer},
+        scorer::FnScorer,
+    },
     operator::{
         Composable,
         evolver::{Evolver, Serial},
@@ -34,6 +37,9 @@ use rand::{
 use strum::IntoEnumIterator;
 
 use crate::args::CliArgs;
+
+type Pop = Vec<EcIndividual<Plushy<PushInstruction>, TestResults<ErrorValue<i128>>>>;
+type Gen = (usize, Pop);
 
 // An input for this problem is a tuple of four `i64`s.
 #[derive(Copy, Clone)]
@@ -118,9 +124,6 @@ fn main() -> miette::Result<()> {
         "An initial population is always required"
     );
 
-    let best = Best.select(&population, &mut rng)?;
-    println!("Best initial individual is {best}");
-
     let umad = Umad::new_with_balanced_deletion(0.1, &gene_generator);
 
     let make_new_individual = Select::new(lexicase)
@@ -128,23 +131,33 @@ fn main() -> miette::Result<()> {
         .then(Mutate::new(umad))
         .wrap::<GenomeScorer<_, _>>(scorer);
 
-    let evolver = Serial::new(make_new_individual).or_parallel_if(run_model.is_parallel());
-
-    let mut generation = (0, population);
-
-    for generation_number in 0..max_generations {
-        generation = evolver.evolve(generation, &mut rng)?;
-
-        let best = Best.select(generation.population(), &mut rng)?;
-        println!("Generation {generation_number:4} best is {best}");
-
-        if best.test_results.total().is_some_and(|error| error == &0) {
-            println!("SUCCESS");
-            break;
-        }
-    }
+    Serial::new(make_new_individual)
+        .or_parallel_if(run_model.is_parallel())
+        .until(|generation| should_stop(generation, max_generations))
+        .evolve((0, population), &mut rng)?;
 
     Ok(())
+}
+
+#[expect(
+    clippy::expect_used,
+    reason = "best individual exists in non-empty population"
+)]
+fn should_stop(generation: &Gen, max_generations: usize) -> bool {
+    let id = *generation.id();
+    let best = Best
+        .select(generation.population(), &mut rng())
+        .expect("best individual exists in non-empty population");
+
+    println!("Generation {id:4} best is {best}");
+
+    let solved = best.test_results.total().is_some_and(|error| error == &0);
+
+    if solved {
+        println!("SUCCESS");
+    }
+
+    solved || id >= max_generations
 }
 
 fn score_genome(

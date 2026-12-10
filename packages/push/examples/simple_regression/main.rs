@@ -10,7 +10,10 @@ use clap::Parser;
 use ec_core::{
     distributions::collection::ConvertToCollectionDistribution,
     generation::Generation,
-    individual::{ec::WithScorer, scorer::FnScorer},
+    individual::{
+        ec::{EcIndividual, WithScorer},
+        scorer::FnScorer,
+    },
     operator::{
         Composable,
         evolver::{Evolver, Serial},
@@ -46,6 +49,8 @@ use crate::args::CliArgs;
 */
 
 type Of64 = OrderedFloat<f64>;
+type Pop = Vec<EcIndividual<Plushy<PushInstruction>, TestResults<ErrorValue<Of64>>>>;
+type Gen = (usize, Pop);
 
 // The penalty value to use when an evolved program doesn't have an expected
 // "return" value on the appropriate stack at the end of its execution, or when
@@ -166,9 +171,6 @@ fn main() -> miette::Result<()> {
         "An initial population is always required"
     );
 
-    let best = Best.select(&population, &mut rng)?;
-    println!("Best initial individual is {best}");
-
     let umad = Umad::new_with_balanced_deletion(0.1, &gene_generator);
 
     let make_new_individual = Select::new(selector)
@@ -176,30 +178,34 @@ fn main() -> miette::Result<()> {
         .then(Mutate::new(umad))
         .wrap::<GenomeScorer<_, _>>(scorer);
 
-    let evolver = Serial::new(make_new_individual).or_parallel_if(run_model.is_parallel());
-
-    // TODO: It might be useful to insert some kind of logging system so we can
-    // make this less imperative in nature.
-
-    let mut generation = (0, population);
-
-    for generation_number in 0..max_generations {
-        generation = evolver.evolve(generation, &mut rng)?;
-
-        let best = Best.select(generation.population(), &mut rng)?;
-        // TODO: Change 2 to be the smallest number of digits needed for
-        // max_generations-1.
-        println!("Generation {generation_number:2} best is {best}\n");
-
-        if best
-            .test_results
-            .total()
-            .is_some_and(|error| error == &OrderedFloat(0.0))
-        {
-            println!("SUCCESS");
-            break;
-        }
-    }
+    Serial::new(make_new_individual)
+        .or_parallel_if(run_model.is_parallel())
+        .until(|generation| should_stop(generation, max_generations))
+        .evolve((0, population), &mut rng)?;
 
     Ok(())
+}
+
+#[expect(
+    clippy::expect_used,
+    reason = "best individual exists in non-empty population"
+)]
+fn should_stop(generation: &Gen, max_generations: usize) -> bool {
+    let id = *generation.id();
+    let best = Best
+        .select(generation.population(), &mut rng())
+        .expect("best individual exists in non-empty population");
+
+    println!("Generation {id:2} best is {best}\n");
+
+    let solved = best
+        .test_results
+        .total()
+        .is_some_and(|error| error == &OrderedFloat(0.0));
+
+    if solved {
+        println!("SUCCESS");
+    }
+
+    solved || id >= max_generations
 }
