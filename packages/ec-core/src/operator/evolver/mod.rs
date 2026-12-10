@@ -9,7 +9,7 @@ pub use self::{
 };
 use crate::{
     generation::Generation,
-    operator::{Inspect, Repeat},
+    operator::{Inspect, Repeat, Until},
 };
 
 /// Evolves a population of individuals from one generation to the next.
@@ -86,5 +86,19 @@ where
         Self: Sized,
     {
         Repeat::new(self, count)
+    }
+
+    /// Repeat the evolution process until the given predicate returns true.
+    ///
+    /// The predicate is checked on the initial generation as well as after each
+    /// successful call to the inner evolver. This means that it is possible for
+    /// the inner evolver to never be called if the predicate returns true on
+    /// the initial generation.
+    fn until<F>(self, predicate: F) -> Until<Self, F>
+    where
+        F: Fn(&G) -> bool,
+        Self: Sized,
+    {
+        Until::new(self, predicate)
     }
 }
