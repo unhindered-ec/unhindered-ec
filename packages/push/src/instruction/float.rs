@@ -1,3 +1,5 @@
+use ordered_float::OrderedFloat;
+
 use super::{
     PushInstruction, PushInstructionError,
     common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, StackInstruction, Swap},
@@ -12,7 +14,6 @@ use crate::{
         stack::{PushOnto, Stack, StackDiscard, StackError},
     },
 };
-use ordered_float::OrderedFloat;
 
 // `FlattenEnumIter` in place of the strum `EnumIter` derive, because
 // `EnumIter` gives only one instruction for the `Stack` variant.

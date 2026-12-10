@@ -2,6 +2,10 @@ mod abs;
 mod clamp;
 mod negate;
 
+use clamp::Clamp;
+use miette::Diagnostic;
+use ordered_float::OrderedFloat;
+
 use self::{abs::Abs, negate::Negate};
 use super::{
     PushInstruction, PushInstructionError,
@@ -16,9 +20,6 @@ use crate::{
         stack::{HasStack, PushOnto, Stack, StackDiscard, StackError},
     },
 };
-use clamp::Clamp;
-use miette::Diagnostic;
-use ordered_float::OrderedFloat;
 
 // `FlattenEnumIter` in place of the strum `EnumIter` derive, because
 // `EnumIter` gives only one instruction for the `Stack` variant.
