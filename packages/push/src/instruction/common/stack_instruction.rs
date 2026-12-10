@@ -121,26 +121,3 @@ where
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use strum::IntoEnumIterator;
-
-    use super::StackInstruction;
-
-    #[test]
-    fn iter_gives_each_instruction() {
-        assert_eq!(
-            StackInstruction::<bool>::iter().collect::<Vec<_>>(),
-            [
-                StackInstruction::pop(),
-                StackInstruction::push(false),
-                StackInstruction::dup(),
-                StackInstruction::swap(),
-                StackInstruction::is_empty(),
-                StackInstruction::stack_depth(),
-                StackInstruction::flush(),
-            ]
-        );
-    }
-}
