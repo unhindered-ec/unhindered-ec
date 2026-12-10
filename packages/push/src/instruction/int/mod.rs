@@ -540,26 +540,22 @@ mod test {
     fn from_wraps_each_stack_instruction() {
         use crate::instruction::common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, Swap};
 
+        assert_eq!(IntInstruction::from(Pop::new()), IntInstruction::pop());
         assert_eq!(
-            [
-                IntInstruction::from(Pop::new()),
-                IntInstruction::from(PushValue::new(5)),
-                IntInstruction::from(Dup::new()),
-                IntInstruction::from(Swap::new()),
-                IntInstruction::from(IsEmpty::new()),
-                IntInstruction::from(StackDepth::new()),
-                IntInstruction::from(Flush::new()),
-            ],
-            [
-                IntInstruction::pop(),
-                IntInstruction::push(5),
-                IntInstruction::dup(),
-                IntInstruction::swap(),
-                IntInstruction::is_empty(),
-                IntInstruction::stack_depth(),
-                IntInstruction::flush(),
-            ]
+            IntInstruction::from(PushValue::new(5)),
+            IntInstruction::push(5)
         );
+        assert_eq!(IntInstruction::from(Dup::new()), IntInstruction::dup());
+        assert_eq!(IntInstruction::from(Swap::new()), IntInstruction::swap());
+        assert_eq!(
+            IntInstruction::from(IsEmpty::new()),
+            IntInstruction::is_empty()
+        );
+        assert_eq!(
+            IntInstruction::from(StackDepth::new()),
+            IntInstruction::stack_depth()
+        );
+        assert_eq!(IntInstruction::from(Flush::new()), IntInstruction::flush());
     }
 
     #[test]
