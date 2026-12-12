@@ -1,7 +1,9 @@
 use ec_core::{
     distributions::collection::ConvertToCollectionDistribution,
-    generation::Generation,
-    individual::{ec::WithScorer, scorer::FnScorer},
+    individual::{
+        ec::{EcIndividual, WithScorer},
+        scorer::FnScorer,
+    },
     operator::{
         Composable,
         evolver::{Evolver, Parallel},
@@ -21,6 +23,8 @@ use rand::{
     distr::{Distribution, StandardUniform},
     rng,
 };
+
+type Pop = Vec<EcIndividual<Bitstring, ScoreValue<i64>>>;
 
 fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Set some basic parameters for the EC run
@@ -85,22 +89,23 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .wrap::<GenomeScorer<_, _>>(scorer);
 
     // Use the operator pipeline to build each new generation in parallel.
-    let evolver = Parallel::new(make_new_individual);
+    let evolver = Parallel::new(make_new_individual).inspect(print_best);
 
     let mut generation = (0, population);
 
     // Run evolution for `max_generations`.
-    for generation_number in 0..max_generations {
+    for _ in 0..max_generations {
         generation = evolver.evolve(generation, &mut rng)?;
-
-        // Select a "best" individual, i.e., an individual with the highest
-        // score.
-        let best = Best.select(generation.population(), &mut rng)?;
-        // Print that best individual.
-        println!("Generation {generation_number:3} best is {best}");
     }
 
     Ok(())
+}
+
+// Prints the best individual in the given generation to stdout.
+fn print_best((index, population): &(usize, Pop)) {
+    if let Ok(best) = Best.select(population, &mut rand::rng()) {
+        println!("Generation {index:3} best is {best}");
+    }
 }
 
 // The scoring function.

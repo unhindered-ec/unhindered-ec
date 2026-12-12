@@ -4,7 +4,7 @@ mod parallel;
 mod serial;
 
 pub use self::{parallel::Parallel, serial::Serial};
-use crate::generation::Generation;
+use crate::{generation::Generation, operator::Inspect};
 
 /// Evolves a population of individuals from one generation to the next.
 ///
@@ -55,4 +55,18 @@ where
     fn evolve<Rng>(&self, generation: G, rng: &mut Rng) -> Result<G, Self::Error>
     where
         Rng: rand::Rng + ?Sized;
+
+    /// Inspect the evolution process by applying the given inspector function.
+    ///
+    /// This method constructs a new [`Inspect`] evolver adapter that wraps the
+    /// current evolver and applies the given inspector function after each
+    /// successful call to the inner evolver's `evolve` method. Depending on the
+    /// inner evolver, this may not be after each individual generation.
+    fn inspect<F>(self, inspector: F) -> Inspect<Self, F>
+    where
+        F: Fn(&G),
+        Self: Sized,
+    {
+        Inspect::new(self, inspector)
+    }
 }
