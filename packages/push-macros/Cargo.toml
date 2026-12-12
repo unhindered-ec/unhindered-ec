@@ -16,13 +16,16 @@ proc-macro = true
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
+darling = "0.24.1"
 ident_case_conversions = "1.0.0"
+itertools.workspace = true
 macro_railroad_annotation = { workspace = true }
-manyhow = "0.14.0"
+manyhow = { version = "0.14.0", features = ["darling"] }
 prettyplease = "0.3.0"
 proc-macro2 = "1.0.81"
 quote = "1.0.33"
 syn = { version = "3.0.3", features = ["extra-traits", "full", "printing"] }
+unicode-ident = "1.0.27"
 
 [lints]
 workspace = true
