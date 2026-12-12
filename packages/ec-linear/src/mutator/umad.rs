@@ -336,14 +336,14 @@ where
     type Error = Infallible;
 
     fn mutate<R: Rng + ?Sized>(&self, genome: G, rng: &mut R) -> Result<G, Self::Error> {
-        if genome.size() == 0 {
-            if let Some(addition_rate) = self.empty_addition_rate {
-                return Ok(rng
-                    .random_bool(addition_rate)
-                    .then(|| self.new_gene::<G, R>(rng))
-                    .into_iter()
-                    .collect());
-            }
+        if genome.size() == 0
+            && let Some(addition_rate) = self.empty_addition_rate
+        {
+            return Ok(rng
+                .random_bool(addition_rate)
+                .then(|| self.new_gene::<G, R>(rng))
+                .into_iter()
+                .collect());
         }
         // Addition pass
         Ok(genome

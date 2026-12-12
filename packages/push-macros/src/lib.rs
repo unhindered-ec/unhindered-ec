@@ -8,6 +8,7 @@ use crate::push_state::{parsing::parse_fields, printing::derive_has_stack::deriv
 
 mod doctest_tokenstream;
 mod push_state;
+mod strum;
 
 /// A macro for generating the corresponding code to create a new push state
 /// type
@@ -125,3 +126,39 @@ pub fn push_state(
         #builder
     })
 }
+
+/// Derives `Display` for an enum.
+///
+/// Mostly compatible with `strum_macros::Display`.
+///
+/// Changes include:
+/// - `perfect` derive support, automatically adding where bounds inferred by
+///   the usage.
+///
+///   this can be disabled by setting
+///   `#[push_strum(enum_iter(no_automatic_bounds))]`
+///   and `#[push_strum(enum_iter(bounds(T: Foo)))]` can be used to manually add
+///   bounds.
+/// - `#[push_strum(to_string("{0} {foo}", foo = _0.bar()))]` on enum variants
+///   now allows usage of additional values beyond just fields.
+/// - `#[push_strum(...)]` instead of `#[strum(...)]` to avoid naming clashes.
+
+#[manyhow::manyhow(proc_macro_derive(StrumDisplay, attributes(push_strum)))]
+pub use strum::display;
+/// Derives `strum::IntoEnumIterator` for an enum.
+///
+/// Mostly compatible with `strum_macros::EnumIter`.
+///
+/// Changes include:
+/// - `perfect` derive support, automatically adding where bounds inferred by
+///   the usage.
+///
+///   this can be disabled by setting
+///   `#[push_strum(enum_iter(no_automatic_bounds))]`
+///   and `#[push_strum(enum_iter(bounds(T: Foo)))]` can be used to manually add
+///   bounds.
+/// - `#[push_strum(flatten)` support - inlines a newtype variants (variant with
+///   one field) `EnumIter` implementation instead of directly using that field.
+/// - `#[push_strum(...)]` instead of `#[strum(...)]` to avoid naming clashes.
+#[manyhow::manyhow(proc_macro_derive(StrumEnumIter, attributes(push_strum)))]
+pub use strum::flatten_enum_iter;

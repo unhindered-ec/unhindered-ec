@@ -43,7 +43,7 @@ struct Output(i64);
 
 impl Input {
     fn median(&self) -> Output {
-        let Self(mut input) = self;
+        let &Self(mut input) = self;
         input.sort_unstable();
         Output(input[1])
     }
