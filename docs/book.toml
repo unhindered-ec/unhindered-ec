@@ -1,0 +1,16 @@
+[book]
+title = "The `unhindered-ec` Guide"
+authors = ["Nic McPhee", "et al"]
+language = "en"
+
+[rust]
+edition = "2021"
+
+[output.html]
+site-url = "/unhindered-ec/"
+
+[output.html.playground]
+# Since we're not (and probably never will be) one of the top-100
+# crates, we need to disable the "Play" buttons since our examples
+# won't work in the Rust playground.
+runnable = false

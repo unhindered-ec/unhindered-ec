@@ -5,7 +5,6 @@ on:
   push:
     branches: ["main"]
   pull_request:
-    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -24,18 +23,31 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
 
+      - name: Install `mdbook` and `lychee` (which checks for broken links)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook@0.5.4, lychee
+
       - name: Build and link-check workspace rustdoc
         env:
           RUSTDOCFLAGS: "-D rustdoc::broken_intra_doc_links"
         run: cargo doc --workspace --no-deps
 
+      - name: Build mdBook
+        run: mdbook build docs
+
       - name: Assemble site directory
         run: |
+          rm -rf _site
           mkdir -p _site/api
+          cp -r docs/book/* _site/
           cp -r target/doc/* _site/api/
           # Create a "home" page at `/api` in case people go there.
           cp docs/api-index.html _site/api/index.html
           echo '<meta http-equiv="refresh" content="0; url=api/index.html">' > _site/index.html
+
+      - name: Check internal links across mdbook and rustdoc
+        run: lychee --offline --root-dir "$PWD/_site" --exclude-path '_site/404\.html$' _site
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
