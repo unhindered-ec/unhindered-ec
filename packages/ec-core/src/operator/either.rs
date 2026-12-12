@@ -1,7 +1,7 @@
 use miette::Diagnostic;
 
 use super::{evolver::Evolver, mutator::Mutator, recombinator::Recombinator, selector::Selector};
-use crate::population::Population;
+use crate::{generation::Generation, population::Population};
 
 /// A choice between two operators selected at runtime.
 ///
@@ -163,21 +163,21 @@ where
     }
 }
 
-impl<P, L, R> Evolver<P> for Either<L, R>
+impl<G, L, R> Evolver<G> for Either<L, R>
 where
-    P: Population,
-    L: Evolver<P>,
-    R: Evolver<P>,
+    G: Generation,
+    L: Evolver<G>,
+    R: Evolver<G>,
 {
     type Error = Either<L::Error, R::Error>;
 
-    fn evolve<Rng>(&self, population: P, rng: &mut Rng) -> Result<P, Self::Error>
+    fn evolve<Rng>(&self, generation: G, rng: &mut Rng) -> Result<G, Self::Error>
     where
         Rng: rand::Rng + ?Sized,
     {
         match self {
-            Self::Left(lhs) => lhs.evolve(population, rng).map_err(Either::Left),
-            Self::Right(rhs) => rhs.evolve(population, rng).map_err(Either::Right),
+            Self::Left(lhs) => lhs.evolve(generation, rng).map_err(Either::Left),
+            Self::Right(rhs) => rhs.evolve(generation, rng).map_err(Either::Right),
         }
     }
 }
@@ -263,27 +263,27 @@ mod tests {
         }
     }
 
-    impl<P> Evolver<P> for Identity
+    impl<G> Evolver<G> for Identity
     where
-        P: Population,
+        G: Generation,
     {
         type Error = Infallible;
 
-        fn evolve<Rng>(&self, population: P, _: &mut Rng) -> Result<P, Self::Error>
+        fn evolve<Rng>(&self, generation: G, _: &mut Rng) -> Result<G, Self::Error>
         where
             Rng: rand::Rng + ?Sized,
         {
-            Ok(population)
+            Ok(generation)
         }
     }
 
-    impl<P> Evolver<P> for Reject
+    impl<G> Evolver<G> for Reject
     where
-        P: Population,
+        G: Generation,
     {
         type Error = &'static str;
 
-        fn evolve<Rng>(&self, _: P, _: &mut Rng) -> Result<P, Self::Error>
+        fn evolve<Rng>(&self, _: G, _: &mut Rng) -> Result<G, Self::Error>
         where
             Rng: rand::Rng + ?Sized,
         {
@@ -342,9 +342,12 @@ mod tests {
         let reject = Either::<Reject, Identity>::left(Reject);
         let population = ["first", "second"];
 
-        assert_eq!(identity.evolve(population, &mut rng), Ok(population));
         assert_eq!(
-            reject.evolve(population, &mut rng),
+            identity.evolve((0, population), &mut rng),
+            Ok((0, population))
+        );
+        assert_eq!(
+            reject.evolve((0, population), &mut rng),
             Err(Either::Left("evolution rejected"))
         );
     }
