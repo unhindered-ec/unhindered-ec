@@ -265,10 +265,10 @@ pub fn parse_fields(
             }
         }
 
-        if let Some(empty_attr) = empty_attr {
-            if nonempty_attr {
-                return Err(syn::Error::new_spanned(empty_attr, "Redundant attribute"));
-            }
+        if let Some(empty_attr) = empty_attr
+            && nonempty_attr
+        {
+            return Err(syn::Error::new_spanned(empty_attr, "Redundant attribute"));
         }
 
         if *stack_marker_flags.is_exec {
