@@ -13,10 +13,10 @@ pub fn derive_display(input: &super::parsing::Enum) -> manyhow::Result<proc_macr
         predicates: Punctuated::default(),
     });
 
-    if let Some(display_opts) = input.display.as_ref() {
-        if let Some(bounds) = display_opts.bounds.as_ref() {
-            where_clause.predicates.extend(bounds.0.iter().cloned());
-        }
+    if let Some(display_opts) = input.display.as_ref()
+        && let Some(bounds) = display_opts.bounds.as_ref()
+    {
+        where_clause.predicates.extend(bounds.0.iter().cloned());
     }
 
     let mut add_predicate: Box<dyn FnMut(WherePredicate)> = if input
@@ -119,10 +119,10 @@ pub fn derive_enum_iter(input: &super::parsing::Enum) -> manyhow::Result<proc_ma
         predicates: Punctuated::default(),
     });
 
-    if let Some(enum_iter_opts) = input.enum_iter.as_ref() {
-        if let Some(bounds) = enum_iter_opts.bounds.as_ref() {
-            where_clause.predicates.extend(bounds.0.iter().cloned());
-        }
+    if let Some(enum_iter_opts) = input.enum_iter.as_ref()
+        && let Some(bounds) = enum_iter_opts.bounds.as_ref()
+    {
+        where_clause.predicates.extend(bounds.0.iter().cloned());
     }
 
     let mut add_predicate: Box<dyn FnMut(WherePredicate)> = if input
@@ -339,7 +339,11 @@ pub fn derive_enum_iter(input: &super::parsing::Enum) -> manyhow::Result<proc_ma
         }
 
         #[automatically_derived]
-        impl #impl_generics #strum_module_path::IntoEnumIterator for #ident #ty_generics #where_clause {
+        impl #impl_generics
+            #strum_module_path::IntoEnumIterator
+        for
+            #ident #ty_generics #where_clause
+        {
             type Iterator = #iter_name #ty_generics;
 
             #[inline]
@@ -394,7 +398,11 @@ pub fn derive_enum_iter(input: &super::parsing::Enum) -> manyhow::Result<proc_ma
         }
 
         #[automatically_derived]
-        impl #impl_generics ::core::iter::ExactSizeIterator for #iter_name #ty_generics #where_clause {
+        impl #impl_generics
+            ::core::iter::ExactSizeIterator
+        for
+            #iter_name #ty_generics #where_clause
+        {
             #[inline]
             fn len(&self) -> usize {
                 self.size_hint().0
@@ -402,8 +410,14 @@ pub fn derive_enum_iter(input: &super::parsing::Enum) -> manyhow::Result<proc_ma
         }
 
         #[automatically_derived]
-        impl #impl_generics ::core::iter::DoubleEndedIterator for #iter_name #ty_generics #where_clause {
-            fn next_back(&mut self) -> ::core::option::Option<<Self as ::core::iter::Iterator>::Item> {
+        impl #impl_generics
+            ::core::iter::DoubleEndedIterator
+        for
+            #iter_name #ty_generics #where_clause
+        {
+            fn next_back(&mut self)
+                -> ::core::option::Option<<Self as ::core::iter::Iterator>::Item>
+            {
                 const SLOTS: usize = #slot_count;
                 loop {
                     if self.idx + self.back_idx >= SLOTS {
@@ -432,7 +446,9 @@ pub fn derive_enum_iter(input: &super::parsing::Enum) -> manyhow::Result<proc_ma
         }
 
         #[automatically_derived]
-        impl #impl_generics ::core::iter::FusedIterator for #iter_name #ty_generics #where_clause { }
+        impl #impl_generics
+            ::core::iter::FusedIterator
+        for #iter_name #ty_generics #where_clause { }
 
         #[automatically_derived]
         impl #impl_generics ::core::clone::Clone for #iter_name #ty_generics #where_clause {
