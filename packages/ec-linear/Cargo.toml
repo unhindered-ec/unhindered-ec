@@ -13,6 +13,13 @@ publish = { workspace = true }
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+# Including `doc-scrape-examples = true` on *any*
+# example in any package in the workspace turns on example scraping for
+# _all_ the packages.
+[[example]]
+name = "count_ones"
+doc-scrape-examples = true
+
 [[bench]]
 harness = false
 name = "n_point_xo"

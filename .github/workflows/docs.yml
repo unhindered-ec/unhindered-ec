@@ -15,26 +15,24 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Checkout the code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup requirements
+        uses: ./.github/actions/setup-rust-env
+        with:
+          toolchain: nightly
 
       - name: Build and link-check workspace rustdoc
         env:
-          RUSTDOCFLAGS: "-D rustdoc::broken_intra_doc_links"
-        run: cargo doc --workspace --no-deps
+          RUSTDOCFLAGS: "-Dwarnings -Zunstable-options --enable-index-page --generate-link-to-definition --generate-macro-expansion"
+        run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples -Zrustdoc-map --workspace --no-deps
 
       - name: Assemble site directory
         run: |
           mkdir -p _site/api
           cp -r target/doc/* _site/api/
-          # Create a "home" page at `/api` in case people go there.
-          cp docs/api-index.html _site/api/index.html
           echo '<meta http-equiv="refresh" content="0; url=api/index.html">' > _site/index.html
 
       - name: Upload Pages artifact
