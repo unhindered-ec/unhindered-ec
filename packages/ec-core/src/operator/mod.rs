@@ -24,11 +24,13 @@ pub mod selector;
 
 mod either;
 mod inspect;
+mod repeat;
 
 #[doc(inline)]
 pub use composable::Composable;
 pub use either::Either;
 pub use inspect::Inspect;
+pub use repeat::Repeat;
 
 /// An operator in a data pipeline
 ///
