@@ -27,7 +27,7 @@ jobs:
         uses: ./.github/actions/setup-rust-env
         with:
           toolchain: nightly
-          tools: mdbook@0.5.4, lychee
+          tools: mdbook@0.5.4, lychee@0.24.2
 
       - name: Build and link-check workspace rustdoc
         run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples -Zrustdoc-map --workspace --no-deps
