@@ -15,7 +15,7 @@ runs:
   steps: 
       # date: 2024-12-16
     - name: Install Rust
-      uses: dtolnay/rust-toolchain@a54c7afa936fefeb4456b2dd8068152669aa8203
+      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
       with:
         toolchain: ${{ inputs.toolchain }}
         components: ${{ inputs.components }}
