@@ -1,8 +1,11 @@
 use std::marker::PhantomData;
 
+use miette::Diagnostic;
+use thiserror::Error;
+
 use super::{Evolver, Parallel};
 use crate::{
-    generation::Generation,
+    generation::{Advance, Generation},
     operator::{Either, Operator},
     population::Population,
 };
@@ -39,11 +42,11 @@ impl<G, C> Serial<G, C> {
 
 impl<G, P, C, E> Evolver<G> for Serial<G, C>
 where
-    G: Generation<Population = P>,
+    G: Generation<Population = P> + Advance,
     P: Population + FromIterator<P::Individual>,
     C: for<'a> Operator<&'a P, Output = P::Individual, Error = E>,
 {
-    type Error = E;
+    type Error = SerialError<G::Error, E>;
 
     fn evolve<Rng>(&self, generation: G, rng: &mut Rng) -> Result<G, Self::Error>
     where
@@ -52,9 +55,37 @@ where
         let size = generation.population().size();
         let population = std::iter::repeat_n(generation.population(), size)
             .map(|pop| self.child_maker.apply(pop, rng))
-            .collect::<Result<_, _>>()?;
+            .collect::<Result<_, _>>()
+            .map_err(SerialError::Operator)?;
 
-        Ok(generation.advance(population))
+        generation
+            .advanced_to(population)
+            .map_err(SerialError::Generation)
+    }
+}
+
+/// The [`Serial`] evolver error.
+#[derive(Clone, Debug, PartialEq, Eq, Error)]
+pub enum SerialError<G, C> {
+    /// An error advancing the generation.
+    #[error("Failed to advance the generation")]
+    Generation(#[source] G),
+
+    /// An error producing an individual.
+    #[error("Failed to produce an individual")]
+    Operator(#[source] C),
+}
+
+impl<G, C> Diagnostic for SerialError<G, C>
+where
+    G: Diagnostic + 'static,
+    C: Diagnostic + 'static,
+{
+    fn diagnostic_source(&self) -> Option<&dyn Diagnostic> {
+        match self {
+            Self::Generation(err) => Some(err),
+            Self::Operator(err) => Some(err),
+        }
     }
 }
 

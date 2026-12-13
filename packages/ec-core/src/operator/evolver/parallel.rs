@@ -1,9 +1,15 @@
 use std::marker::PhantomData;
 
+use miette::Diagnostic;
 use rayon::iter::{FromParallelIterator, ParallelIterator};
+use thiserror::Error;
 
 use super::Evolver;
-use crate::{generation::Generation, operator::Operator, population::Population};
+use crate::{
+    generation::{Advance, Generation},
+    operator::Operator,
+    population::Population,
+};
 
 /// A parallel evolver that uses a child maker to build the next generation of
 /// individuals.
@@ -31,12 +37,12 @@ impl<G, C> Parallel<G, C> {
 
 impl<G, P, C, E> Evolver<G> for Parallel<G, C>
 where
-    G: Generation<Population = P>,
+    G: Generation<Population = P> + Advance,
     P: Population<Individual: Send> + FromParallelIterator<P::Individual> + Sync,
     C: for<'a> Operator<&'a P, Output = P::Individual, Error = E> + Sync,
     E: Send,
 {
-    type Error = E;
+    type Error = ParallelError<G::Error, E>;
 
     fn evolve<Rng>(&self, generation: G, _: &mut Rng) -> Result<G, Self::Error>
     where
@@ -45,9 +51,37 @@ where
         let size = generation.population().size();
         let population = rayon::iter::repeat_n(generation.population(), size)
             .map_init(rand::rng, |rng, pop| self.child_maker.apply(pop, rng))
-            .collect::<Result<_, _>>()?;
+            .collect::<Result<_, _>>()
+            .map_err(ParallelError::Operator)?;
 
-        Ok(generation.advance(population))
+        generation
+            .advanced_to(population)
+            .map_err(ParallelError::Generation)
+    }
+}
+
+/// The [`Parallel`] evolver error.
+#[derive(Clone, Debug, PartialEq, Eq, Error)]
+pub enum ParallelError<G, C> {
+    /// An error advancing the generation.
+    #[error("Failed to advance the generation")]
+    Generation(#[source] G),
+
+    /// An error producing an individual.
+    #[error("Failed to produce an individual")]
+    Operator(#[source] C),
+}
+
+impl<G, C> Diagnostic for ParallelError<G, C>
+where
+    G: Diagnostic + 'static,
+    C: Diagnostic + 'static,
+{
+    fn diagnostic_source(&self) -> Option<&dyn Diagnostic> {
+        match self {
+            Self::Generation(err) => Some(err),
+            Self::Operator(err) => Some(err),
+        }
     }
 }
 
