@@ -11,13 +11,16 @@ linear genomes.
 
 This crate includes a few mutation operators such as:
 
-- `Umad` (uniform mutation through addition and deletion), which adds and deletes elements.
+- `Umad` (uniform mutation through addition and deletion), which adds and
+  deletes elements.
 - `WithRate` which mutates elements with a given mutation rate.
-- `WithOneOverLength` which mutates elements with the mutation rate $1/L$ where, $L$ is the length of the genome.
+- `WithOneOverLength` which mutates elements with the mutation rate $1/L$ where,
+  $L$ is the length of the genome.
 
-The `Umad` mutation operator can change the length of the genome and so can only be used with variable-length linear genomes. The other two
-mutation operators maintain the length of the genome and can be used
-with both fixed-length and variable-length genomes.
+The `Umad` mutation operator can change the length of the genome and so can only
+be used with variable-length linear genomes. The other two mutation operators
+maintain the length of the genome and can be used with both fixed-length and
+variable-length genomes.
 
 ## Recombination operators
 
@@ -26,14 +29,15 @@ This crate includes a few recombination operators based on the
 
 ### `UniformXo`: Uniform crossover
 
-`UniformXo` implements uniform crossover, choosing genes uniformly from two parents as illustrated below:
+`UniformXo` implements uniform crossover, choosing genes uniformly from two
+parents as illustrated below:
 
 ![Illustration of uniform crossover](../../images/UniformCrossover.excalidraw.svg)
 
 ### `TwoPointXo`: Two-point crossover
 
-`TwoPointXo` implements two-point crossover, choosing two random locations along the parent genomes, and swapping sections as illustrated below.
-
+`TwoPointXo` implements two-point crossover, choosing two random locations along
+the parent genomes, and swapping sections as illustrated below.
 
  <figure>
 
@@ -57,7 +61,8 @@ evolution on bitstrings:
 - [`count_ones`](examples/count_ones/main.rs), an implementation of
   [the classic OneMax problem](https://schlosserpg.github.io/Heuristic/benchmark.html#onemax-problem),
   where the goal is to maximize the number of 1s in a bitstring
-- [`hiff`](examples/hiff/main.rs), based on [Watson's Hierarchical If-and-only-if problem](https://doi.org/10.1109/CEC.1999.782647)
+- [`hiff`](examples/hiff/main.rs), based on
+  [Watson's Hierarchical If-and-only-if problem](https://doi.org/10.1109/CEC.1999.782647)
 
 To run an example:
 
@@ -87,14 +92,15 @@ as a dependency, you need to:
   ```
 
   (where you replace `<my-project>` with the name of your project).
+
 - To enter your newly created project directory:
 
   ```bash
   cd <my-project>
   ```
 
-- Add the `ec-core` and `ec-linear` packages from `unhindered-ec`
-  as dependencies with
+- Add the `ec-core` and `ec-linear` packages from `unhindered-ec` as
+  dependencies with
 
   ```bash
   cargo add --git https://github.com/unhindered-ec/unhindered-ec.git ec-core ec-linear
@@ -110,8 +116,9 @@ as a dependency, you need to:
   tools, which are necessary to do things like generate random initial
   populations.
 
-- Copy [the starter code from this repository](./examples/count_ones_basic/main.rs) into `src/main.rs`, replacing the
-  `main.rs` created by `cargo init`.
+- Copy
+  [the starter code from this repository](./examples/count_ones_basic/main.rs)
+  into `src/main.rs`, replacing the `main.rs` created by `cargo init`.
 
 At this point you should be able to compile and run the sample project
 with

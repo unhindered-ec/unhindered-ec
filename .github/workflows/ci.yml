@@ -197,3 +197,38 @@ jobs:
         with:
           toolchain: nightly
       - run: cargo doc --workspace --no-deps --document-private-items
+  rumdl:
+    name: markdown lints
+    runs-on: ubuntu-latest
+    steps:
+        # tag: v4
+      - name: Checkout the code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup requirements
+        uses: ./.github/actions/setup-rust-env
+        with:
+          tools: rumdl
+          toolchain: stable
+      - run: rumdl check
+  mdbook:
+    name: mdbook tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./docs
+    steps:
+        # tag: v4
+      - name: Checkout the code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup requirements
+        uses: ./.github/actions/setup-rust-env
+        with:
+          tools: mdbook
+          toolchain: stable
+      - run: mdbook build
+      - run: mdbook test
+      

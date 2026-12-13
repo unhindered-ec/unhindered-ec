@@ -58,5 +58,13 @@
         "--all-targets",
         "--workspace",
         "--message-format=json-diagnostic-rendered-ansi"
-    ]
+    ],
+    "[markdown]": {
+        "editor.defaultFormatter": "rvben.rumdl",
+        "editor.formatOnSave": true
+    },
+    "[toml]": {
+        "editor.defaultFormatter": "tombi-toml.tombi",
+        "editor.formatOnSave": true
+    }
 }
