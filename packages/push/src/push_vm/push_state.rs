@@ -1,5 +1,6 @@
 use std::{collections::HashMap, io::Cursor, string::FromUtf8Error};
 
+#[doc(hidden)]
 pub use ordered_float::OrderedFloat;
 
 use super::push_io::HasStdout;

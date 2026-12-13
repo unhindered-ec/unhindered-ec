@@ -30,7 +30,7 @@ jobs:
           tools: mdbook@0.5.4, lychee@0.24.2
 
       - name: Build and link-check workspace rustdoc
-        run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples -Zrustdoc-map --workspace --no-deps
+        run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples -Zrustdoc-map --workspace --no-deps --examples
 
       - name: Build mdBook
         run: mdbook build docs
@@ -41,31 +41,6 @@ jobs:
           mkdir -p _site/api
           cp -r docs/book/* _site/
           cp -r target/doc/* _site/api/
-          cat <<'EOF' > _site/index.html
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <meta http-equiv="refresh" content="0; url=api/index.html">
-            <title>Redirecting to API Documentation</title>
-            <link rel="canonical" href="api/index.html">
-          </head>
-          <body>
-            <p>
-              Redirecting to the
-              <a href="api/index.html">API documentation</a>...
-            </p>
-            <p>
-              If you're not redirected automatically,
-              <a href="api/index.html">click here</a>.
-            </p>
-            <script>
-              window.location.replace("api/index.html");
-            </script>
-          </body>
-          </html>
-          EOF
 
       - name: Check internal links across mdbook and rustdoc
         run: lychee --offline --root-dir "$PWD/_site" --exclude-path '_site/404\.html$' _site
