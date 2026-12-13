@@ -482,7 +482,7 @@ mod test {
         // Since we don't add genes to empty genomes, this should still be an
         // empty genome
         let Ok(child) = umad.mutate(parent, &mut rng);
-        assert_eq!(child, []);
+        assert_eq!(child, [' '; 0]);
     }
 
     #[test]
