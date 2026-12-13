@@ -27,11 +27,7 @@ jobs:
         uses: ./.github/actions/setup-rust-env
         with:
           toolchain: nightly
-
-      - name: Install `mdbook` and `lychee` (which checks for broken links)
-        uses: taiki-e/install-action@v2
-        with:
-          tool: mdbook@0.5.4, lychee
+          tools: mdbook@0.5.4, lychee
 
       - name: Build and link-check workspace rustdoc
         run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples -Zrustdoc-map --workspace --no-deps
