@@ -132,10 +132,10 @@ pub fn push_state(
 /// Mostly compatible with `strum_macros::Display`.
 ///
 /// Changes include:
-/// - `perfect` derive support, automatically adding where bounds inferred by
-///   the usage.
+/// - `perfect` derive support, automatically adding `where` bounds that are
+///   inferred by the usage.
 ///
-///   this can be disabled by setting
+///   This can be disabled by setting
 ///   `#[push_strum(enum_iter(no_automatic_bounds))]`
 ///   and `#[push_strum(enum_iter(bounds(T: Foo)))]` can be used to manually add
 ///   bounds.
@@ -150,15 +150,16 @@ pub use strum::display;
 /// Mostly compatible with `strum_macros::EnumIter`.
 ///
 /// Changes include:
-/// - `perfect` derive support, automatically adding where bounds inferred by
-///   the usage.
+/// - `perfect` derive support, automatically adding `where` bounds that are
+///   inferred by the usage.
 ///
-///   this can be disabled by setting
+///   This can be disabled by setting
 ///   `#[push_strum(enum_iter(no_automatic_bounds))]`
 ///   and `#[push_strum(enum_iter(bounds(T: Foo)))]` can be used to manually add
 ///   bounds.
-/// - `#[push_strum(flatten)` support - inlines a newtype variants (variant with
-///   one field) `EnumIter` implementation instead of directly using that field.
+/// - `#[push_strum(flatten)` support - inlines a newtype variant's (variant
+///   with one field) `EnumIter` implementation instead of directly using that
+///   field.
 /// - `#[push_strum(...)]` instead of `#[strum(...)]` to avoid naming clashes.
 #[manyhow::manyhow(proc_macro_derive(StrumEnumIter, attributes(push_strum)))]
 pub use strum::flatten_enum_iter;
