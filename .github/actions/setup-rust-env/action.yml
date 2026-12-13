@@ -33,11 +33,11 @@ runs:
       # tag v0.0.9
       # Caches rustc's compilation artifacts for individual crates.
     - name: Cache rust compiles
-      uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad
+      uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba
       # tag: v2
     - name: Install tools
       if: ${{ inputs.tools != '' }}
-      uses: taiki-e/install-action@44c6d64aa62cd779e873306675c7a58e86d6d532
+      uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721
       with:
         tool: ${{ inputs.tools }}
     - name: Set env vars
