@@ -3,3 +3,18 @@ overrideCommand = ["rustfmt-unstable", "--", "rustfmt", "--edition", "2021"]
 
 [language-server.rust-analyzer.config.check]
 overrideCommand = ["cargo", "+nightly", "clippy", "--all-targets", "--workspace", "--message-format=json-diagnostic-rendered-ansi"]
+
+[language-server.rumdl]
+command = "rumdl"
+args = ["server"]
+
+[[language]]
+name = "markdown"
+formatter = { command = "rumdl", args = ["check", "--fix", "--stdin"] }
+auto-format = true
+language-servers = ["rumdl"]
+
+[[language]]
+name = "toml"
+auto-format = true
+language-servers = ["tombi"]
