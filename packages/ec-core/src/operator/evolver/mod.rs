@@ -3,7 +3,10 @@
 mod parallel;
 mod serial;
 
-pub use self::{parallel::Parallel, serial::Serial};
+pub use self::{
+    parallel::{Parallel, ParallelError},
+    serial::{Serial, SerialError},
+};
 use crate::generation::Generation;
 
 /// Evolves a population of individuals from one generation to the next.
