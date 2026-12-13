@@ -7,6 +7,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     groups:
       cargo-routine-updates:
         patterns:
@@ -19,6 +21,42 @@ updates:
         - dependency-name: "semver"
         - dependency-name: "crates-io"
     rebase-strategy: "disabled"
+    labels:
+      - "C-automated-creation"
+      - "A-dependencies"
+
+  # Actions pinned in .github/workflows/
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions-routine-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    labels:
+      - "C-automated-creation"
+      - "A-dependencies"
+
+  # Actions pinned in our composite action (e.g. actions/cache)
+  - package-ecosystem: "github-actions"
+    directory: "/.github/actions/setup-rust-env"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions-composite-routine-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     labels:
       - "C-automated-creation"
       - "A-dependencies"
