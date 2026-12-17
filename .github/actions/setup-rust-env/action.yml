@@ -37,7 +37,7 @@ runs:
       # tag: v2
     - name: Install tools
       if: ${{ inputs.tools != '' }}
-      uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721
+      uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f
       with:
         tool: ${{ inputs.tools }}
     - name: Set env vars
