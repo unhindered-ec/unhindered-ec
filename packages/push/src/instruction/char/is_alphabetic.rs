@@ -9,7 +9,7 @@ use crate::{
 
 /// An instruction that takes the top value from the `char` stack and
 /// pushes a `bool` on the bool stack that is `true` if that character
-/// is a alphabetic (as defined in
+/// is an alphabetic (as defined in
 /// [the Unicode standard](https://www.unicode.org/Public/UCD/latest/ucd/DerivedCoreProperties.txt)),
 /// and `false` otherwise.
 ///
@@ -24,7 +24,7 @@ use crate::{
 ///
 /// The `CharInstruction::IsAlphabetic` instruction takes the top
 /// value of the `char` stack and pushes a `bool` onto the bool stack
-/// that is `true` if that character is a alphabetic (as described in
+/// that is `true` if that character is an alphabetic (as described in
 /// [the Unicode standard](https://www.unicode.org/Public/UCD/latest/ucd/DerivedCoreProperties.txt)),
 /// and `false` if it isn't.
 ///
@@ -76,7 +76,7 @@ where
 }
 
 /// An instruction that pushes a `bool` on the bool stack that is `true` if that
-/// character on top of the character stack is a alphabetic (as defined in
+/// character on top of the character stack is an alphabetic (as defined in
 /// [the Unicode standard](https://www.unicode.org/Public/UCD/latest/ucd/DerivedCoreProperties.txt)),
 /// and `false` otherwise. This is *not* consuming in the sense that it leaves
 /// the character on top of the character stack unchanged.
@@ -194,9 +194,6 @@ mod tests {
     }
 
     #[proptest]
-    // We need to make sure that `x` is greater than `i64::MIN` since
-    // we handle that case differently. This is described in the documentation
-    // for `Abs`, and handled in the preceding test.
     fn is_alphabetic(c: char) {
         let state = PushState::builder()
             .with_max_stack_size(1)
@@ -212,9 +209,6 @@ mod tests {
     }
 
     #[proptest]
-    // We need to make sure that `x` is greater than `i64::MIN` since
-    // we handle that case differently. This is described in the documentation
-    // for `Abs`, and handled in the preceding test.
     fn is_alphabetic_non_consuming(c: char) {
         let state = PushState::builder()
             .with_max_stack_size(1)

@@ -188,9 +188,6 @@ mod tests {
     }
 
     #[proptest]
-    // We need to make sure that `x` is greater than `i64::MIN` since
-    // we handle that case differently. This is described in the documentation
-    // for `Abs`, and handled in the preceding test.
     fn is_ascii_digit(c: char) {
         let state = PushState::builder()
             .with_max_stack_size(1)
@@ -206,9 +203,6 @@ mod tests {
     }
 
     #[proptest]
-    // We need to make sure that `x` is greater than `i64::MIN` since
-    // we handle that case differently. This is described in the documentation
-    // for `Abs`, and handled in the preceding test.
     fn is_ascii_digit_non_consuming(c: char) {
         let state = PushState::builder()
             .with_max_stack_size(1)

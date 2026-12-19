@@ -156,7 +156,7 @@ mod tests {
     /// Performing `IsWhitespace` when the `char` stack is empty should
     /// return a recoverable error with the state unchanged.
     #[test]
-    fn is_alphabetic_empty_stack() {
+    fn is_whitespace_empty_stack() {
         let state = PushState::builder()
             .with_max_stack_size(3)
             .with_instruction_step_limit(1_000)
@@ -176,7 +176,7 @@ mod tests {
     /// Performing `IsWhitespace` when the `char` stack is empty should
     /// return a recoverable error with the state unchanged.
     #[test]
-    fn is_alphabetic_non_consuming_empty_stack() {
+    fn is_whitespace_non_consuming_empty_stack() {
         let state = PushState::builder()
             .with_max_stack_size(3)
             .with_instruction_step_limit(1_000)
@@ -194,10 +194,7 @@ mod tests {
     }
 
     #[proptest]
-    // We need to make sure that `x` is greater than `i64::MIN` since
-    // we handle that case differently. This is described in the documentation
-    // for `Abs`, and handled in the preceding test.
-    fn is_alphabetic(c: char) {
+    fn is_whitespace(c: char) {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
@@ -212,10 +209,7 @@ mod tests {
     }
 
     #[proptest]
-    // We need to make sure that `x` is greater than `i64::MIN` since
-    // we handle that case differently. This is described in the documentation
-    // for `Abs`, and handled in the preceding test.
-    fn is_alphabetic_non_consuming(c: char) {
+    fn is_whitespace_non_consuming(c: char) {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
