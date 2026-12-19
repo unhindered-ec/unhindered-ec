@@ -180,7 +180,7 @@ fn main() -> miette::Result<()> {
 
     Serial::new(make_new_individual)
         .or_parallel_if(run_model.is_parallel())
-        .until(|generation| should_stop(generation, max_generations))
+        .until(|_, generation| should_stop(generation, max_generations))
         .evolve((0, population), &mut rng)?;
 
     Ok(())

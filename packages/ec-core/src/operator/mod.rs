@@ -32,7 +32,7 @@ pub use composable::Composable;
 pub use either::Either;
 pub use inspect::Inspect;
 pub use repeat::Repeat;
-pub use until::Until;
+pub use until::{Until, UntilError};
 
 /// An operator in a data pipeline
 ///
