@@ -33,6 +33,8 @@ These include:
   to a float (`f64`), and then adds it to a second float
 - [smallest](examples/smallest/main.rs) which finds the smallest of four
   integers (`i64`)
+- [ascii_uppercase](examples/ascii_uppercase/main.rs), which converts a
+  lowercase ASCII letter (`char`) to its uppercase equivalent
 
 To run an example:
 
