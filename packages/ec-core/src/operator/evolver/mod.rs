@@ -94,9 +94,13 @@ where
     /// successful call to the inner evolver. This means that it is possible for
     /// the inner evolver to never be called if the predicate returns true on
     /// the initial generation.
+    ///
+    /// The predicate receives the iteration index and a reference to the
+    /// generation. The index does not persist across multiple calls to `until`
+    /// so it may be better to use the generation identifier instead.
     fn until<F>(self, predicate: F) -> Until<Self, F>
     where
-        F: Fn(&G) -> bool,
+        F: Fn(usize, &G) -> bool,
         Self: Sized,
     {
         Until::new(self, predicate)
