@@ -11,7 +11,7 @@ use crate::{
 /// converts it to an ASCII `char`, modding it by 128 to ensure that
 /// the resulting value is a legal ASCII character code.
 ///
-/// By using `.euclid_rem()` to compute the modulus, we're guaranteed
+/// By using `.rem_euclid()` to compute the modulus, we're guaranteed
 /// that we can interpret any value on the `i64` as a legal ASCII character
 /// code. An alternative would be to have this instruction "fail"
 /// in some way if the value on the `i64` stack was outside the range
@@ -36,6 +36,12 @@ use crate::{
 /// value of the `i64` stack and converts it to an ASCII character after taking
 /// it modulo 128 to ensure that it's a legal ASCII character code.
 ///
+/// If the `char` stack is full before this instruction is performed, then a
+/// fatal [`StackError::Overflow`](crate::push_vm::stack::StackError::Overflow)
+/// is returned and the state is otherwise
+/// unchanged. In particular, the top value of the `i64` stack is *not*
+/// consumed in that case.
+///
 /// ## Action Table
 ///
 /// The table below indicates the behavior in each of the different
@@ -56,12 +62,15 @@ use crate::{
 /// | ------------- | ------------- | ------------- | ------------- |
 /// | exists | ASCII char | ✅ | |
 /// | missing | nothing is pushed onto the `char` stack | [❗..](crate::push_vm::stack::StackError::Underflow) | State is unchanged |
+/// | exists | full, so nothing is pushed | [‼️..](crate::push_vm::stack::StackError::Overflow) | State is unchanged; `i64` value is not consumed |
 ///
 /// # Errors
 ///
-/// Returns a
+/// Returns
 /// [`StackError::Underflow`](crate::push_vm::stack::StackError::Underflow)
-/// error when the `i64` stack is empty.
+/// when the `i64` stack is empty, and a fatal
+/// [`StackError::Overflow`](crate::push_vm::stack::StackError::Overflow)
+/// when the `char` stack is full.
 #[derive(Debug, Default, Copy, Clone, PartialEq, Eq)]
 pub struct AsciiFromWrappingInteger;
 
@@ -98,7 +107,10 @@ mod tests {
     use test_strategy::proptest;
 
     use super::*;
-    use crate::push_vm::push_state::PushState;
+    use crate::{
+        instruction::instruction_error::PushInstructionError,
+        push_vm::{push_state::PushState, stack::StackError},
+    };
 
     /// Performing `AsciiFromWrappingInteger` when the `i64` stack is empty
     /// should return a recoverable error with the state unchanged.
@@ -163,6 +175,59 @@ mod tests {
         let result = AsciiFromWrappingInteger.perform(state).unwrap();
         assert_eq!(result.stack::<char>().size(), 1);
         assert_eq!(*result.stack::<char>().top().unwrap(), '\u{7f}');
+    }
+
+    #[test]
+    fn ascii_from_wrapping_integer_extremes() {
+        let cases = [
+            (i64::MIN, '\0'),
+            (i64::MAX, '\u{7f}'),
+            (-129, '\u{7f}'),
+            (127, '\u{7f}'),
+            (128, '\0'),
+        ];
+        for (input, expected) in cases {
+            let state = PushState::builder()
+                .with_max_stack_size(1)
+                .with_instruction_step_limit(1_000)
+                .with_int_values(std::iter::once(input))
+                .unwrap()
+                .with_no_program()
+                .build();
+            let result = AsciiFromWrappingInteger.perform(state).unwrap();
+            assert_eq!(result.stack::<i64>().size(), 0, "input {input}");
+            assert_eq!(result.stack::<char>().size(), 1, "input {input}");
+            assert_eq!(
+                *result.stack::<char>().top().unwrap(),
+                expected,
+                "input {input}"
+            );
+        }
+    }
+
+    #[test]
+    fn ascii_from_wrapping_integer_full_char_stack_does_not_consume_input() {
+        let state = PushState::builder()
+            .with_max_stack_size(1)
+            .with_instruction_step_limit(1_000)
+            .with_char_values(['a'])
+            .unwrap()
+            .with_int_values(std::iter::once(66))
+            .unwrap()
+            .with_no_program()
+            .build();
+        let result = AsciiFromWrappingInteger.perform(state).unwrap_err();
+        assert!(result.is_fatal());
+        assert_eq!(
+            result.error(),
+            &PushInstructionError::StackError(StackError::Overflow {
+                stack_type: "char",
+                max_size: 1,
+            })
+        );
+        let result_state = result.state();
+        assert_eq!(*result_state.stack::<char>().top().unwrap(), 'a');
+        assert_eq!(*result_state.stack::<i64>().top().unwrap(), 66);
     }
 
     #[expect(
