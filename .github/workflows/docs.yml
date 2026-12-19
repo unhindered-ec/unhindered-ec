@@ -29,8 +29,16 @@ jobs:
           toolchain: nightly
           tools: mdbook@0.5.4, lychee@0.24.2
 
+      - name: Install `mdbook` and `lychee` (which checks for broken links)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook@0.5.4, lychee
+
       - name: Build and link-check workspace rustdoc
         run: cargo doc -Zunstable-options -Zrustdoc-scrape-examples -Zrustdoc-map --workspace --no-deps --examples
+
+      - name: Build mdBook
+        run: mdbook build docs
 
       - name: Build mdBook
         run: mdbook build docs
