@@ -158,7 +158,7 @@ mod tests {
     }
 
     #[proptest]
-    fn ascii_from_wrapping_integer_proptest(c: char) {
+    fn to_ascii_lowercase_proptest(c: char) {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
