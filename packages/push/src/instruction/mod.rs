@@ -122,7 +122,7 @@ impl PushInstruction {
     /// or argument values onto this stack.
     #[must_use]
     pub fn push_char(c: char) -> Self {
-        CharInstruction::Push(c).into()
+        CharInstruction::push(c).into()
     }
 }
 

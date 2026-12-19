@@ -16,25 +16,34 @@ use strum_macros::EnumIter;
 use to_ascii_lowercase::ToAsciiLowercase;
 use to_ascii_uppercase::ToAsciiUppercase;
 
-use super::{Instruction, PushInstruction, instruction_error::PushInstructionError};
+use super::{
+    Instruction, PushInstruction, PushInstructionError,
+    common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, Swap},
+    printing::{Print, PrintLn},
+};
 use crate::{
     error::{InstructionResult, MapInstructionError},
     instruction::Perform,
-    push_vm::HasStack,
+    push_vm::{HasStack, push_io::HasStdout},
 };
 
-/// The variants of `CharInstruction` represent all the instructions that are
-/// available the primarily act on the character stack.
+/// The variants of `CharInstruction` represent all the instructions that
+/// primarily act on the character stack.
 #[derive(Debug, strum_macros::Display, Copy, Clone, PartialEq, Eq, EnumIter)]
 #[non_exhaustive]
 #[must_use]
 pub enum CharInstruction {
-    /// Push a character onto the character stack
-    ///
-    /// This is typically used to push constant values or input values
-    /// onto the character stack.
-    #[strum(to_string = "Push({0})")]
-    Push(char),
+    // "Common" instructions specialized for the character stack
+    Pop(Pop<char>),
+    #[strum(to_string = "{0}")]
+    Push(PushValue<char>),
+    Dup(Dup<char>),
+    Swap(Swap<char>),
+    IsEmpty(IsEmpty<char>),
+    StackDepth(StackDepth<char>),
+    Flush(Flush<char>),
+    Print(Print<char>),
+    PrintLn(PrintLn<char>),
 
     /// Convert the top of the integer stack to a character,
     /// and push that character to the top of the character stack.
@@ -59,7 +68,7 @@ pub enum CharInstruction {
 
     /// Push a boolean onto the bool stack that is `true` if the
     /// character at the top of the character stack is alphabetic,
-    /// and `false` otherwise. This does *not* consumer the value
+    /// and `false` otherwise. This does *not* consume the value
     /// at the top of the character stack, i.e., it is still there
     /// unchanged after this instruction is performed.
     IsAlphabeticNonConsuming(IsAlphabeticNonConsuming),
@@ -71,7 +80,7 @@ pub enum CharInstruction {
 
     /// Push a boolean onto the bool stack that is `true` if the
     /// character at the top of the character stack is a digit,
-    /// and `false` otherwise. This does *not* consumer the value
+    /// and `false` otherwise. This does *not* consume the value
     /// at the top of the character stack, i.e., it is still there
     /// unchanged after this instruction is performed.
     IsAsciiDigitNonConsuming(IsAsciiDigitNonConsuming),
@@ -83,7 +92,7 @@ pub enum CharInstruction {
 
     /// Push a boolean onto the bool stack that is `true` if the
     /// character at the top of the character stack is whitespace,
-    /// and `false` otherwise. This does *not* consumer the value
+    /// and `false` otherwise. This does *not* consume the value
     /// at the top of the character stack, i.e., it is still there
     /// unchanged after this instruction is performed.
     IsWhitespaceNonConsuming(IsWhitespaceNonConsuming),
@@ -97,9 +106,81 @@ pub enum CharInstruction {
     ToAsciiUppercase(ToAsciiUppercase),
 }
 
+impl CharInstruction {
+    pub const fn pop() -> Self {
+        Self::Pop(Pop::<char>::new())
+    }
+    pub const fn push(value: char) -> Self {
+        Self::Push(PushValue::<char>::new(value))
+    }
+    pub const fn dup() -> Self {
+        Self::Dup(Dup::<char>::new())
+    }
+    pub const fn swap() -> Self {
+        Self::Swap(Swap::<char>::new())
+    }
+    pub const fn is_empty() -> Self {
+        Self::IsEmpty(IsEmpty::<char>::new())
+    }
+    pub const fn stack_depth() -> Self {
+        Self::StackDepth(StackDepth::<char>::new())
+    }
+    pub const fn flush() -> Self {
+        Self::Flush(Flush::<char>::new())
+    }
+    pub const fn print() -> Self {
+        Self::Print(Print::<char>::new())
+    }
+    pub const fn print_ln() -> Self {
+        Self::PrintLn(PrintLn::<char>::new())
+    }
+}
+
 impl From<CharInstruction> for PushInstruction {
     fn from(instr: CharInstruction) -> Self {
         Self::CharInstruction(instr)
+    }
+}
+
+impl From<Pop<char>> for CharInstruction {
+    fn from(pop: Pop<char>) -> Self {
+        Self::Pop(pop)
+    }
+}
+
+impl From<PushValue<char>> for CharInstruction {
+    fn from(push: PushValue<char>) -> Self {
+        Self::Push(push)
+    }
+}
+
+impl From<Dup<char>> for CharInstruction {
+    fn from(dup: Dup<char>) -> Self {
+        Self::Dup(dup)
+    }
+}
+
+impl From<Swap<char>> for CharInstruction {
+    fn from(swap: Swap<char>) -> Self {
+        Self::Swap(swap)
+    }
+}
+
+impl From<IsEmpty<char>> for CharInstruction {
+    fn from(is_empty: IsEmpty<char>) -> Self {
+        Self::IsEmpty(is_empty)
+    }
+}
+
+impl From<StackDepth<char>> for CharInstruction {
+    fn from(stack_depth: StackDepth<char>) -> Self {
+        Self::StackDepth(stack_depth)
+    }
+}
+
+impl From<Flush<char>> for CharInstruction {
+    fn from(flush: Flush<char>) -> Self {
+        Self::Flush(flush)
     }
 }
 
@@ -107,13 +188,26 @@ impl Instruction for CharInstruction {}
 
 impl<S> Perform<S> for CharInstruction
 where
-    S: Clone + HasStack<char> + HasStack<bool> + HasStack<i64> + HasStack<OrderedFloat<f64>>,
+    S: Clone
+        + HasStack<char>
+        + HasStack<bool>
+        + HasStack<i64>
+        + HasStack<OrderedFloat<f64>>
+        + HasStdout,
 {
     type Error = PushInstructionError;
 
     fn perform(&self, state: S) -> InstructionResult<S, Self::Error> {
         match self {
-            Self::Push(c) => state.with_push(*c).map_err_into(),
+            Self::Pop(pop) => pop.perform(state).map_err_into(),
+            Self::Push(push) => push.perform(state).map_err_into(),
+            Self::Dup(dup) => dup.perform(state).map_err_into(),
+            Self::Swap(swap) => swap.perform(state).map_err_into(),
+            Self::IsEmpty(is_empty) => is_empty.perform(state).map_err_into(),
+            Self::StackDepth(stack_depth) => stack_depth.perform(state).map_err_into(),
+            Self::Flush(flush) => flush.perform(state).map_err_into(),
+            Self::Print(print) => print.perform(state).map_err_into(),
+            Self::PrintLn(println) => println.perform(state).map_err_into(),
             Self::AsciiFromWrappingInteger(ascii_wrap) => ascii_wrap.perform(state),
             Self::AsciiFromWrappingFloat(ascii_wrap) => ascii_wrap.perform(state),
             Self::IsAlphabetic(is_alphabetic) => is_alphabetic.perform(state),
@@ -251,3 +345,106 @@ Must be "common" instructions shared across all stacks:
               :char)))
       state)))
  */
+
+#[cfg(test)]
+mod tests {
+    use ordered_float::OrderedFloat;
+    use strum::IntoEnumIterator;
+    use test_strategy::proptest;
+
+    use super::CharInstruction;
+    use crate::{
+        instruction::{Perform, PushInstruction},
+        push_vm::{HasStack, push_state::PushState},
+    };
+
+    fn empty_state() -> PushState {
+        PushState::builder()
+            .with_max_stack_size(4)
+            .with_no_program()
+            .with_instruction_step_limit(1_000)
+            .build()
+    }
+
+    #[test]
+    fn manual_push_display() {
+        assert_eq!(format!("{}", CharInstruction::push('a')), "Push(a)");
+    }
+
+    #[test]
+    fn common_instructions_operate_on_the_char_stack() {
+        let state = empty_state();
+        let state = CharInstruction::push('a').perform(state).unwrap();
+        let state = CharInstruction::push('b').perform(state).unwrap();
+        let state = CharInstruction::swap().perform(state).unwrap();
+        let (top, second) = state.stack::<char>().top2().unwrap();
+        assert_eq!(*top, 'a');
+        assert_eq!(*second, 'b');
+
+        let state = CharInstruction::dup().perform(state).unwrap();
+        assert_eq!(state.stack::<char>().size(), 3);
+        let state = CharInstruction::pop().perform(state).unwrap();
+        assert_eq!(state.stack::<char>().size(), 2);
+
+        let state = CharInstruction::stack_depth().perform(state).unwrap();
+        assert_eq!(*state.stack::<i64>().top().unwrap(), 2);
+        let state = CharInstruction::is_empty().perform(state).unwrap();
+        assert!(!*state.stack::<bool>().top().unwrap());
+
+        let state = CharInstruction::print().perform(state).unwrap();
+        let state = CharInstruction::print_ln().perform(state).unwrap();
+        assert_eq!(state.stack::<char>().size(), 0);
+        assert_eq!(state.stdout_string().unwrap(), "ab\n");
+    }
+
+    #[test]
+    fn flush_empties_the_char_stack() {
+        let state = empty_state();
+        let state = CharInstruction::push('x').perform(state).unwrap();
+        let state = CharInstruction::flush().perform(state).unwrap();
+        assert!(state.stack::<char>().is_empty());
+    }
+
+    #[test]
+    fn pop_underflow_is_recoverable() {
+        let state = empty_state();
+        let result = CharInstruction::pop().perform(state).unwrap_err();
+        assert!(result.is_recoverable());
+    }
+
+    #[test]
+    fn push_char_instruction_round_trip() {
+        let state = empty_state();
+        let instruction = PushInstruction::push_char('Z');
+        let state = instruction.perform(state).unwrap();
+        assert_eq!(*state.stack::<char>().top().unwrap(), 'Z');
+    }
+
+    fn all_instructions() -> Vec<CharInstruction> {
+        CharInstruction::iter().collect()
+    }
+
+    #[proptest]
+    fn ops_do_not_crash(
+        #[strategy(proptest::sample::select(all_instructions()))] instr: CharInstruction,
+        #[any] c: char,
+        #[any] b: bool,
+        #[any] i: i64,
+        #[any] f: f64,
+    ) {
+        let state = PushState::builder()
+            .with_max_stack_size(4)
+            .with_no_program()
+            .with_char_values([c, c])
+            .unwrap()
+            .with_bool_values([b])
+            .unwrap()
+            .with_int_values([i])
+            .unwrap()
+            .with_float_values([OrderedFloat(f)])
+            .unwrap()
+            .with_instruction_step_limit(1_000)
+            .build();
+        instr.perform(state).unwrap();
+    }
+}
