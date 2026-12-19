@@ -199,6 +199,13 @@ dual licensed as above, without any additional terms or conditions.
                     <sub><b>Daniel Balcomb</b></sub>
                 </a>
             </td>
+            <td align="center">
+                <a href="https://github.com/CodeItQuick">
+                    <img src="https://avatars.githubusercontent.com/u/10291643?v=4" width="100;" alt="CodeItQuick"/>
+                    <br />
+                    <sub><b>CodeItQuick</b></sub>
+                </a>
+            </td>
 		</tr>
 	<tbody>
 </table>
