@@ -12,13 +12,12 @@ use is_alphabetic::{IsAlphabetic, IsAlphabeticNonConsuming};
 use is_ascii_digit::{IsAsciiDigit, IsAsciiDigitNonConsuming};
 use is_whitespace::{IsWhitespace, IsWhitespaceNonConsuming};
 use ordered_float::OrderedFloat;
-use strum_macros::EnumIter;
 use to_ascii_lowercase::ToAsciiLowercase;
 use to_ascii_uppercase::ToAsciiUppercase;
 
 use super::{
     Instruction, PushInstruction, PushInstructionError,
-    common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, Swap},
+    common::{Dup, Flush, IsEmpty, Pop, PushValue, StackDepth, StackInstruction, Swap},
     printing::{Print, PrintLn},
 };
 use crate::{
@@ -29,19 +28,15 @@ use crate::{
 
 /// The variants of `CharInstruction` represent all the instructions that
 /// primarily act on the character stack.
-#[derive(Debug, strum_macros::Display, Copy, Clone, PartialEq, Eq, EnumIter)]
+#[derive(
+    Debug, push_macros::StrumDisplay, Copy, Clone, PartialEq, Eq, push_macros::StrumEnumIter,
+)]
 #[non_exhaustive]
 #[must_use]
 pub enum CharInstruction {
-    // "Common" instructions specialized for the character stack
-    Pop(Pop<char>),
-    #[strum(to_string = "{0}")]
-    Push(PushValue<char>),
-    Dup(Dup<char>),
-    Swap(Swap<char>),
-    IsEmpty(IsEmpty<char>),
-    StackDepth(StackDepth<char>),
-    Flush(Flush<char>),
+    // The common stack instructions, for the character stack
+    #[push_strum(flatten, to_string = "{0}")]
+    Stack(StackInstruction<char>),
     Print(Print<char>),
     PrintLn(PrintLn<char>),
 
@@ -108,25 +103,25 @@ pub enum CharInstruction {
 
 impl CharInstruction {
     pub const fn pop() -> Self {
-        Self::Pop(Pop::<char>::new())
+        Self::Stack(StackInstruction::pop())
     }
     pub const fn push(value: char) -> Self {
-        Self::Push(PushValue::<char>::new(value))
+        Self::Stack(StackInstruction::push(value))
     }
     pub const fn dup() -> Self {
-        Self::Dup(Dup::<char>::new())
+        Self::Stack(StackInstruction::dup())
     }
     pub const fn swap() -> Self {
-        Self::Swap(Swap::<char>::new())
+        Self::Stack(StackInstruction::swap())
     }
     pub const fn is_empty() -> Self {
-        Self::IsEmpty(IsEmpty::<char>::new())
+        Self::Stack(StackInstruction::is_empty())
     }
     pub const fn stack_depth() -> Self {
-        Self::StackDepth(StackDepth::<char>::new())
+        Self::Stack(StackInstruction::stack_depth())
     }
     pub const fn flush() -> Self {
-        Self::Flush(Flush::<char>::new())
+        Self::Stack(StackInstruction::flush())
     }
     pub const fn print() -> Self {
         Self::Print(Print::<char>::new())
@@ -174,43 +169,43 @@ impl From<CharInstruction> for PushInstruction {
 
 impl From<Pop<char>> for CharInstruction {
     fn from(pop: Pop<char>) -> Self {
-        Self::Pop(pop)
+        Self::Stack(StackInstruction::Pop(pop))
     }
 }
 
 impl From<PushValue<char>> for CharInstruction {
     fn from(push: PushValue<char>) -> Self {
-        Self::Push(push)
+        Self::Stack(StackInstruction::Push(push))
     }
 }
 
 impl From<Dup<char>> for CharInstruction {
     fn from(dup: Dup<char>) -> Self {
-        Self::Dup(dup)
+        Self::Stack(StackInstruction::Dup(dup))
     }
 }
 
 impl From<Swap<char>> for CharInstruction {
     fn from(swap: Swap<char>) -> Self {
-        Self::Swap(swap)
+        Self::Stack(StackInstruction::Swap(swap))
     }
 }
 
 impl From<IsEmpty<char>> for CharInstruction {
     fn from(is_empty: IsEmpty<char>) -> Self {
-        Self::IsEmpty(is_empty)
+        Self::Stack(StackInstruction::IsEmpty(is_empty))
     }
 }
 
 impl From<StackDepth<char>> for CharInstruction {
     fn from(stack_depth: StackDepth<char>) -> Self {
-        Self::StackDepth(stack_depth)
+        Self::Stack(StackInstruction::StackDepth(stack_depth))
     }
 }
 
 impl From<Flush<char>> for CharInstruction {
     fn from(flush: Flush<char>) -> Self {
-        Self::Flush(flush)
+        Self::Stack(StackInstruction::Flush(flush))
     }
 }
 
@@ -229,13 +224,7 @@ where
 
     fn perform(&self, state: S) -> InstructionResult<S, Self::Error> {
         match self {
-            Self::Pop(pop) => pop.perform(state).map_err_into(),
-            Self::Push(push) => push.perform(state).map_err_into(),
-            Self::Dup(dup) => dup.perform(state).map_err_into(),
-            Self::Swap(swap) => swap.perform(state).map_err_into(),
-            Self::IsEmpty(is_empty) => is_empty.perform(state).map_err_into(),
-            Self::StackDepth(stack_depth) => stack_depth.perform(state).map_err_into(),
-            Self::Flush(flush) => flush.perform(state).map_err_into(),
+            Self::Stack(instruction) => instruction.perform(state).map_err_into(),
             Self::Print(print) => print.perform(state).map_err_into(),
             Self::PrintLn(println) => println.perform(state).map_err_into(),
             Self::AsciiFromWrappingInteger(ascii_wrap) => ascii_wrap.perform(state),
