@@ -97,6 +97,7 @@ where
 #[cfg(test)]
 mod tests {
     use proptest::prop_assert_eq;
+    use test_case::test_case;
     use test_strategy::proptest;
 
     use super::*;
@@ -131,7 +132,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_int_values(std::iter::once(input))
+            .with_int_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -146,7 +147,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_int_values(std::iter::once(input))
+            .with_int_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -161,7 +162,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_int_values(std::iter::once(input))
+            .with_int_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -170,32 +171,23 @@ mod tests {
         assert_eq!(*result.stack::<char>().top().unwrap(), '\u{7f}');
     }
 
-    #[test]
-    fn ascii_from_wrapping_integer_extremes() {
-        let cases = [
-            (i64::MIN, '\0'),
-            (i64::MAX, '\u{7f}'),
-            (-129, '\u{7f}'),
-            (127, '\u{7f}'),
-            (128, '\0'),
-        ];
-        for (input, expected) in cases {
-            let state = PushState::builder()
-                .with_max_stack_size(1)
-                .with_instruction_step_limit(1_000)
-                .with_int_values(std::iter::once(input))
-                .unwrap()
-                .with_no_program()
-                .build();
-            let result = AsciiFromWrappingInteger.perform(state).unwrap();
-            assert_eq!(result.stack::<i64>().size(), 0, "input {input}");
-            assert_eq!(result.stack::<char>().size(), 1, "input {input}");
-            assert_eq!(
-                *result.stack::<char>().top().unwrap(),
-                expected,
-                "input {input}"
-            );
-        }
+    #[test_case(i64::MIN, '\0' ; "i64 min")]
+    #[test_case(i64::MAX, '\u{7f}' ; "i64 max")]
+    #[test_case(-129, '\u{7f}' ; "negative value outside range wraps")]
+    #[test_case(127, '\u{7f}' ; "highest ASCII value")]
+    #[test_case(128, '\0' ; "128 wraps to zero")]
+    fn ascii_from_wrapping_integer_extremes(input: i64, expected: char) {
+        let state = PushState::builder()
+            .with_max_stack_size(1)
+            .with_instruction_step_limit(1_000)
+            .with_int_values([input])
+            .unwrap()
+            .with_no_program()
+            .build();
+        let result = AsciiFromWrappingInteger.perform(state).unwrap();
+        assert_eq!(result.stack::<i64>().size(), 0);
+        assert_eq!(result.stack::<char>().size(), 1);
+        assert_eq!(*result.stack::<char>().top().unwrap(), expected);
     }
 
     #[test]
@@ -205,7 +197,7 @@ mod tests {
             .with_instruction_step_limit(1_000)
             .with_char_values(['a'])
             .unwrap()
-            .with_int_values(std::iter::once(66))
+            .with_int_values([66])
             .unwrap()
             .with_no_program()
             .build();
@@ -228,7 +220,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_int_values(std::iter::once(x))
+            .with_int_values([x])
             .unwrap()
             .with_no_program()
             .build();

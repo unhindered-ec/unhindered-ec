@@ -97,7 +97,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_char_values(std::iter::once(input))
+            .with_char_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -114,7 +114,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_char_values(std::iter::once(input))
+            .with_char_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -131,7 +131,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_char_values(std::iter::once(input))
+            .with_char_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -148,7 +148,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_char_values(std::iter::once(input))
+            .with_char_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -162,7 +162,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_char_values(std::iter::once(c))
+            .with_char_values([c])
             .unwrap()
             .with_no_program()
             .build();

@@ -201,5 +201,5 @@ fn instructions() -> impl Iterator<Item = PushInstruction> {
 
     char_instructions
         .chain(exec_instructions)
-        .chain(std::iter::once(variables))
+        .chain([variables])
 }

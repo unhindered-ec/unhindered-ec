@@ -113,6 +113,7 @@ where
 mod tests {
     use ordered_float::OrderedFloat;
     use proptest::prop_assert_eq;
+    use test_case::test_case;
     use test_strategy::proptest;
 
     use super::*;
@@ -147,7 +148,7 @@ mod tests {
         let state = PushState::builder()
             .with_instruction_step_limit(1_000)
             .with_max_stack_size(1)
-            .with_float_values(std::iter::once(input))
+            .with_float_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -162,7 +163,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_float_values(std::iter::once(input))
+            .with_float_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -177,7 +178,7 @@ mod tests {
         let state = PushState::builder()
             .with_instruction_step_limit(1_000)
             .with_max_stack_size(1)
-            .with_float_values(std::iter::once(input))
+            .with_float_values([input])
             .unwrap()
             .with_no_program()
             .build();
@@ -186,41 +187,28 @@ mod tests {
         assert_eq!(*result.stack::<char>().top().unwrap(), '\u{7f}');
     }
 
-    #[test]
-    fn ascii_from_wrapping_float_edge_cases() {
-        let cases = [
-            (f64::NAN, '\0'),
-            (f64::INFINITY, '\0'),
-            (f64::NEG_INFINITY, '\0'),
-            (f64::MAX, '\0'),
-            (f64::MIN, '\0'),
-            (-0.0, '\0'),
-            (-0.5, '\0'),
-            (-1.5, '\u{7f}'),
-            (127.9, '\u{7f}'),
-            (128.0, '\0'),
-        ];
-        for (input, expected) in cases {
-            let state = PushState::builder()
-                .with_max_stack_size(1)
-                .with_instruction_step_limit(1_000)
-                .with_float_values(std::iter::once(OrderedFloat(input)))
-                .unwrap()
-                .with_no_program()
-                .build();
-            let result = AsciiFromWrappingFloat.perform(state).unwrap();
-            assert_eq!(
-                result.stack::<OrderedFloat<f64>>().size(),
-                0,
-                "input {input:?}"
-            );
-            assert_eq!(result.stack::<char>().size(), 1, "input {input:?}");
-            assert_eq!(
-                *result.stack::<char>().top().unwrap(),
-                expected,
-                "input {input:?}"
-            );
-        }
+    #[test_case(f64::NAN, '\0' ; "NaN")]
+    #[test_case(f64::INFINITY, '\0' ; "positive infinity")]
+    #[test_case(f64::NEG_INFINITY, '\0' ; "negative infinity")]
+    #[test_case(f64::MAX, '\0' ; "max finite")]
+    #[test_case(f64::MIN, '\0' ; "min finite")]
+    #[test_case(-0.0, '\0' ; "negative zero")]
+    #[test_case(-0.5, '\0' ; "negative fraction truncates to zero")]
+    #[test_case(-1.5, '\u{7f}' ; "negative fraction truncates and wraps")]
+    #[test_case(127.9, '\u{7f}' ; "fraction below 128")]
+    #[test_case(128.0, '\0' ; "128 wraps to zero")]
+    fn ascii_from_wrapping_float_edge_cases(input: f64, expected: char) {
+        let state = PushState::builder()
+            .with_max_stack_size(1)
+            .with_instruction_step_limit(1_000)
+            .with_float_values([OrderedFloat(input)])
+            .unwrap()
+            .with_no_program()
+            .build();
+        let result = AsciiFromWrappingFloat.perform(state).unwrap();
+        assert_eq!(result.stack::<OrderedFloat<f64>>().size(), 0);
+        assert_eq!(result.stack::<char>().size(), 1);
+        assert_eq!(*result.stack::<char>().top().unwrap(), expected);
     }
 
     #[test]
@@ -230,7 +218,7 @@ mod tests {
             .with_instruction_step_limit(1_000)
             .with_char_values(['a'])
             .unwrap()
-            .with_float_values(std::iter::once(OrderedFloat(66.0)))
+            .with_float_values([OrderedFloat(66.0)])
             .unwrap()
             .with_no_program()
             .build();
@@ -256,7 +244,7 @@ mod tests {
         let state = PushState::builder()
             .with_max_stack_size(1)
             .with_instruction_step_limit(1_000)
-            .with_float_values(std::iter::once(OrderedFloat(x)))
+            .with_float_values([OrderedFloat(x)])
             .unwrap()
             .with_no_program()
             .build();
