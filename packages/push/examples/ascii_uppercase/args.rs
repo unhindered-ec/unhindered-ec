@@ -21,12 +21,6 @@ pub struct CliArgs {
     #[clap(short = 'g', long, default_value_t = 100)]
     pub max_generations: usize,
 
-    // It's not clear that `e` is awesome here, but it wasn't obvious
-    // what was better.
-    /// Maximum genome length
-    #[clap(short = 'e', long, default_value_t = 100)]
-    pub max_genome_length: usize,
-
     /// Maximum number of initial instructions
     #[clap(short = 'i', long, default_value_t = 10)]
     pub max_initial_instructions: usize,

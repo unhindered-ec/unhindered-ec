@@ -74,7 +74,6 @@ fn main() -> miette::Result<()> {
         max_generations,
         num_training_cases,
         penalty_value,
-        ..
     } = CliArgs::parse();
 
     let mut rng = rng();
