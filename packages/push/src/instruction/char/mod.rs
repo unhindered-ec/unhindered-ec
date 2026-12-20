@@ -134,6 +134,36 @@ impl CharInstruction {
     pub const fn print_ln() -> Self {
         Self::PrintLn(PrintLn::<char>::new())
     }
+    pub const fn ascii_from_wrapping_integer() -> Self {
+        Self::AsciiFromWrappingInteger(AsciiFromWrappingInteger)
+    }
+    pub const fn ascii_from_wrapping_float() -> Self {
+        Self::AsciiFromWrappingFloat(AsciiFromWrappingFloat)
+    }
+    pub const fn is_alphabetic() -> Self {
+        Self::IsAlphabetic(IsAlphabetic)
+    }
+    pub const fn is_alphabetic_non_consuming() -> Self {
+        Self::IsAlphabeticNonConsuming(IsAlphabeticNonConsuming)
+    }
+    pub const fn is_ascii_digit() -> Self {
+        Self::IsAsciiDigit(IsAsciiDigit)
+    }
+    pub const fn is_ascii_digit_non_consuming() -> Self {
+        Self::IsAsciiDigitNonConsuming(IsAsciiDigitNonConsuming)
+    }
+    pub const fn is_whitespace() -> Self {
+        Self::IsWhitespace(IsWhitespace)
+    }
+    pub const fn is_whitespace_non_consuming() -> Self {
+        Self::IsWhitespaceNonConsuming(IsWhitespaceNonConsuming)
+    }
+    pub const fn to_ascii_lowercase() -> Self {
+        Self::ToAsciiLowercase(ToAsciiLowercase)
+    }
+    pub const fn to_ascii_uppercase() -> Self {
+        Self::ToAsciiUppercase(ToAsciiUppercase)
+    }
 }
 
 impl From<CharInstruction> for PushInstruction {
