@@ -1,3 +1,4 @@
+use num_traits::ToPrimitive;
 use ordered_float::OrderedFloat;
 
 use crate::{
@@ -38,15 +39,17 @@ use crate::{
 /// value of the `f64` stack and converts it to an ASCII character after taking
 /// it modulo 128 to ensure that it's a legal ASCII character code.
 ///
-/// The conversion from `f64` to `i128` uses Rust's saturating float-to-integer
-/// cast semantics:
+/// The conversion from `f64` to `char` is done in `f64`:
 ///
 /// - Fractional values are truncated toward zero.
-/// - `NaN` becomes `0`, which maps to `'\0'`.
-/// - `+∞` and finite values above `i128::MAX` become `i128::MAX`, which is
-///   congruent to `127` modulo 128, so they map to `'\u{7f}'`.
-/// - `-∞` and finite values below `i128::MIN` become `i128::MIN`, which is
-///   congruent to `0` modulo 128, so they map to `'\0'`.
+/// - The truncated value is reduced modulo 128 using `.rem_euclid()`, which
+///   maps negative values into the range `0..128`.
+/// - The reduced value is converted to a `u8` using [`ToPrimitive::to_u8`].
+///   This returns `None` for `NaN` and the infinities, which therefore map to
+///   `'\0'`.
+///
+/// For finite inputs the reduced value is always in `0..128`, so every finite
+/// input maps to a legal ASCII character code.
 ///
 /// If the `char` stack is full before this instruction is performed, then a
 /// fatal [`StackError::Overflow`](crate::push_vm::stack::StackError::Overflow)
@@ -96,19 +99,10 @@ where
 
     fn perform(&self, state: S) -> InstructionResult<S, Self::Error> {
         let float_stack = state.stack::<OrderedFloat<f64>>();
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "We know that after taking `.rem_euclid(128)`, the value will be in the \
-                      range 0..128 and will fit in a `u8`."
-        )]
-        #[expect(
-            clippy::as_conversions,
-            reason = "We know that the value is in the range 0..128 and thus can be converted \
-                      safely to a `u8` and then to a `char`."
-        )]
-        let ascii_character = float_stack
-            .top()
-            .map(|x| ((x.0 as i128).rem_euclid(128)) as u8 as char);
+        let ascii_character = float_stack.top().map(|x| {
+            let wrapped = x.0.trunc().rem_euclid(128.0);
+            char::from(wrapped.to_u8().unwrap_or_default())
+        });
         ascii_character
             .push_onto(state)
             .with_stack_discard::<OrderedFloat<f64>>(1)
@@ -196,9 +190,9 @@ mod tests {
     fn ascii_from_wrapping_float_edge_cases() {
         let cases = [
             (f64::NAN, '\0'),
-            (f64::INFINITY, '\u{7f}'),
+            (f64::INFINITY, '\0'),
             (f64::NEG_INFINITY, '\0'),
-            (f64::MAX, '\u{7f}'),
+            (f64::MAX, '\0'),
             (f64::MIN, '\0'),
             (-0.0, '\0'),
             (-0.5, '\0'),
@@ -257,15 +251,6 @@ mod tests {
         );
     }
 
-    #[expect(
-        clippy::as_conversions,
-        reason = "We know that the value is in the range 0..128 so these conversions are safe."
-    )]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "We know that after taking `.rem_euclid(128)`, the value will be in the range \
-                  0..128 and will fit in a `u8`."
-    )]
     #[proptest]
     fn ascii_from_wrapping_float_proptest(x: f64) {
         let state = PushState::builder()
@@ -279,7 +264,7 @@ mod tests {
         prop_assert_eq!(result.stack::<OrderedFloat<f64>>().size(), 0);
         prop_assert_eq!(result.stack::<char>().size(), 1);
         let top_char = *result.stack::<char>().top().unwrap();
-        let top_char_ascii = top_char as u8;
-        prop_assert_eq!(top_char_ascii, (x as i128).rem_euclid(128) as u8);
+        let expected = x.trunc().rem_euclid(128.0).to_u8().unwrap_or_default();
+        prop_assert_eq!(top_char, char::from(expected));
     }
 }

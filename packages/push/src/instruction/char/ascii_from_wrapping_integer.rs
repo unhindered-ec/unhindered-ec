@@ -84,17 +84,10 @@ where
 
     fn perform(&self, state: S) -> InstructionResult<S, Self::Error> {
         let int_stack = state.stack::<i64>();
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "We know that after taking `.rem_euclid(128)`, the value will be in the \
-                      range 0..128 and will fit in a `u8`."
-        )]
-        #[expect(
-            clippy::as_conversions,
-            reason = "We know that the value is in the range 0..128 and thus can be converted \
-                      safely to a `u8` and then to a `char`."
-        )]
-        let ascii_character = int_stack.top().map(|x| (x.rem_euclid(128)) as u8 as char);
+        let ascii_character = int_stack.top().map(|x| {
+            let wrapped = x.rem_euclid(128);
+            char::from(u8::try_from(wrapped).unwrap_or_default())
+        });
         ascii_character
             .push_onto(state)
             .with_stack_discard::<i64>(1)
@@ -230,15 +223,6 @@ mod tests {
         assert_eq!(*result_state.stack::<i64>().top().unwrap(), 66);
     }
 
-    #[expect(
-        clippy::as_conversions,
-        reason = "We know that the value is in the range 0..128 so these conversions are safe."
-    )]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "We know that after taking `.rem_euclid(128)`, the value will be in the range \
-                  0..128 and will fit in a `u8`."
-    )]
     #[proptest]
     fn ascii_from_wrapping_integer_proptest(x: i64) {
         let state = PushState::builder()
@@ -252,7 +236,7 @@ mod tests {
         prop_assert_eq!(result.stack::<i64>().size(), 0);
         prop_assert_eq!(result.stack::<char>().size(), 1);
         let top_char = *result.stack::<char>().top().unwrap();
-        let top_char_ascii = top_char as u8;
-        prop_assert_eq!(top_char_ascii, x.rem_euclid(128) as u8);
+        let expected = char::from(u8::try_from(x.rem_euclid(128)).unwrap_or_default());
+        prop_assert_eq!(top_char, expected);
     }
 }
