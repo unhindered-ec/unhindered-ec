@@ -27,14 +27,36 @@ use crate::{
 #[derive(Default, Debug, Clone, Eq, PartialEq)]
 #[push_macros::push_state(builder)]
 pub struct PushState {
+    /// A stack of `PushProgram`s
+    ///
+    /// The execution of a Push program consists of running the
+    /// program at the top of the exec stack until the exec stack
+    /// is empty.
     #[stack(exec)]
     pub(crate) exec: Stack<PushProgram<PushInstruction>>,
+
+    /// A stack of `i64` values
     #[stack(sample_values = [4, 5, 7])]
     pub(crate) int: Stack<i64>,
+
+    /// A stack of `OrderedFloat<f64> values`
     #[stack(sample_values = [OrderedFloat(4.3), OrderedFloat(5.1), OrderedFloat(2.1)])]
     pub(crate) float: Stack<OrderedFloat<f64>>,
+
+    /// A stack of boolean values
     #[stack(sample_values = [true, false, true, true])]
     pub(crate) bool: Stack<bool>,
+
+    /// A stack of character values
+    #[stack(sample_values = ['a', 'b', 'c'])]
+    pub(crate) char: Stack<char>,
+
+    /// A map that maps from (input) variable names to their values.
+    ///
+    /// Thus if you have an input `x` which has the value 5 in this
+    /// training case, then you would add an entry to this mapping
+    /// with the key `VariableName::from("x")` and the value
+    /// `PushInstruction::IntInstruction(IntInstruction::Push(5))`.
     // The Internet suggests that when you have fewer than 15 entries,
     // linear search on `Vec` is faster than `HashMap`. I found that
     // using `HashMap` here did slow things down, mostly
@@ -132,11 +154,11 @@ mod tests {
     use crate::{
         genome::plushy::Plushy,
         instruction::{
-            BoolInstruction, FloatInstruction, IntInstruction, PushInstruction,
+            BoolInstruction, CharInstruction, FloatInstruction, IntInstruction, PushInstruction,
             with_input::WithInputInstruction,
         },
         list_into::arr_into,
-        push_vm::{program::PushProgram, push_state::PushState},
+        push_vm::{HasStack, program::PushProgram, push_state::PushState},
     };
 
     #[test]
@@ -191,6 +213,35 @@ mod tests {
         assert_eq!(&state.int, &[5, 17]);
         assert_eq!(&state.bool, &[true, false]);
         assert_eq!(&state.float, &[OrderedFloat(13.0)]);
+    }
+
+    #[test]
+    fn run_simple_char_program() {
+        let plushy = Plushy::from_iter(arr_into![<PushInstruction>
+            WithInputInstruction::from("c"), // ['a']
+            CharInstruction::push('B'),      // ['a', 'B']
+            CharInstruction::swap(),         // ['B', 'a']
+            CharInstruction::dup(),          // ['B', 'a', 'a']
+            CharInstruction::pop(),          // ['B', 'a']
+            CharInstruction::stack_depth(),  // int: [2]
+            CharInstruction::is_empty(),     // bool: [false]
+            CharInstruction::push('C'),      // ['B', 'a', 'C']
+            CharInstruction::flush(),        // []
+        ]);
+        let state = PushState::builder()
+            .with_max_stack_size(16)
+            .with_program(Vec::<PushProgram<PushInstruction>>::from(plushy))
+            .unwrap()
+            .with_char_input("c", 'a')
+            .with_instruction_step_limit(1_000)
+            .build();
+
+        let state = state.run_to_completion().unwrap();
+
+        assert!(state.exec.is_empty());
+        assert!(state.stack::<char>().is_empty());
+        assert_eq!(*state.stack::<i64>().top().unwrap(), 2);
+        assert!(!*state.stack::<bool>().top().unwrap());
     }
 
     #[test]

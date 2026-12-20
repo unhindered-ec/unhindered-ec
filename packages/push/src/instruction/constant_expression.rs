@@ -10,13 +10,14 @@ pub enum ConstantExpression {
     Int(PushValue<i64>),
     Float(PushValue<OrderedFloat<f64>>),
     Bool(PushValue<bool>),
+    Char(PushValue<char>),
 }
 
 impl Instruction for ConstantExpression {}
 
 impl<S> Perform<S> for ConstantExpression
 where
-    S: Clone + HasStack<i64> + HasStack<OrderedFloat<f64>> + HasStack<bool>,
+    S: Clone + HasStack<i64> + HasStack<OrderedFloat<f64>> + HasStack<bool> + HasStack<char>,
 {
     type Error = StackError;
 
@@ -25,6 +26,7 @@ where
             Self::Int(push_value) => push_value.perform(state),
             Self::Float(push_value) => push_value.perform(state),
             Self::Bool(push_value) => push_value.perform(state),
+            Self::Char(push_value) => push_value.perform(state),
         }
     }
 }
@@ -44,5 +46,11 @@ impl From<PushValue<OrderedFloat<f64>>> for ConstantExpression {
 impl From<PushValue<bool>> for ConstantExpression {
     fn from(value: PushValue<bool>) -> Self {
         Self::Bool(value)
+    }
+}
+
+impl From<PushValue<char>> for ConstantExpression {
+    fn from(value: PushValue<char>) -> Self {
+        Self::Char(value)
     }
 }

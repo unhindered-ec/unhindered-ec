@@ -9,7 +9,8 @@
 
 use push::{
     instruction::{
-        BoolInstruction, ExecInstruction, FloatInstruction, IntInstruction, PushInstruction,
+        BoolInstruction, CharInstruction, ExecInstruction, FloatInstruction, IntInstruction,
+        PushInstruction,
     },
     push_vm::program::PushProgram,
 };
@@ -28,6 +29,30 @@ fn bool_iter_contains_stack_and_bool_instructions() {
     assert!(all.contains(&BoolInstruction::print()));
     assert!(all.contains(&BoolInstruction::println()));
     assert!(all.contains(&BoolInstruction::not()));
+}
+
+#[test]
+fn char_iter_contains_stack_and_char_instructions() {
+    let all: Vec<_> = CharInstruction::iter().collect();
+    assert!(all.contains(&CharInstruction::pop()));
+    assert!(all.contains(&CharInstruction::push('\0')));
+    assert!(all.contains(&CharInstruction::dup()));
+    assert!(all.contains(&CharInstruction::swap()));
+    assert!(all.contains(&CharInstruction::is_empty()));
+    assert!(all.contains(&CharInstruction::stack_depth()));
+    assert!(all.contains(&CharInstruction::flush()));
+    assert!(all.contains(&CharInstruction::print()));
+    assert!(all.contains(&CharInstruction::print_ln()));
+    assert!(all.contains(&CharInstruction::ascii_from_wrapping_integer()));
+    assert!(all.contains(&CharInstruction::ascii_from_wrapping_float()));
+    assert!(all.contains(&CharInstruction::is_alphabetic()));
+    assert!(all.contains(&CharInstruction::is_alphabetic_non_consuming()));
+    assert!(all.contains(&CharInstruction::is_ascii_digit()));
+    assert!(all.contains(&CharInstruction::is_ascii_digit_non_consuming()));
+    assert!(all.contains(&CharInstruction::is_whitespace()));
+    assert!(all.contains(&CharInstruction::is_whitespace_non_consuming()));
+    assert!(all.contains(&CharInstruction::to_ascii_lowercase()));
+    assert!(all.contains(&CharInstruction::to_ascii_uppercase()));
 }
 
 #[test]
